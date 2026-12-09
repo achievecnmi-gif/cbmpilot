@@ -332,17 +332,17 @@ async function loadCaseload() {
   }
 }
 
-function signIn() {
-  const email = document.getElementById("f_email").value.trim();
-  if (!email) { alert("Type your email first."); return; }
-  sb.auth.signInWithOtp({
-    email: email,
-    options: { shouldCreateUser: true, emailRedirectTo: window.location.origin }
-  }).then(function(res) {
-    if (res.error) alert(res.error.message);
-    else alert("Check your inbox — click the link to sign in.");
-  });
-}
+   function signIn() {
+     const email = document.getElementById("f_email").value.trim();
+     if (!email) { alert("Type your email first."); return; }
+     sb.auth.signInWithOtp({
+       email: email,
+       options: { shouldCreateUser: true, emailRedirectTo: "https://www.cbmpilot.org" }
+     }).then(function(res) {
+       if (res.error) alert(res.error.message);
+       else alert("Check your inbox — click the link to sign in.");
+     });
+   }
 
 function signOut() { sb.auth.signOut(); }
 
