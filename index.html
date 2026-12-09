@@ -175,7 +175,7 @@ function renderCaseload() {
       const status = mandateMap[s.id] ? '<span class="pill teal">Active</span>' : '<span class="pill amber">Needs mandate</span>';
       rows += '<tr data-id="' + s.id + '"><td><input type="checkbox"></td>' +
         '<td><div style="display:flex;gap:10px;align-items:center"><div class="who"><span class="av">' + initials(s.first_name, s.last_name) + '</span></div><div><div class="sname">' + esc(s.first_name) + ' ' + esc(s.last_name) + '</div><div class="ssub">' + school + '</div></div></div></td>' +
-        '<td>Gr ' + esc(s.grade || "-") + '</td><td><span class="pill blue">' + esc(s.eligibility || "-") + '</span></td>' +
+        '<td>Gr ' + esc(s.grade === 0 ? 'K' : s.grade || "-") + '</td><td><span class="pill blue">' + esc(s.eligibility || "-") + '</span></td>' +
         '<td>' + goalCell + '</td><td>' + ring(pct) + '</td><td class="acts">' + status + '</td></tr>';
     }
   }
@@ -235,7 +235,7 @@ function renderProfile() {
 
   app.innerHTML = '<div class="shell">' + sidebar("caseload") +
     '<div class="main"><div class="back" id="backBtn">&larr; Back to caseload</div>' +
-    '<div class="toprow"><div><h1>' + esc(s.first_name) + ' ' + esc(s.last_name) + '</h1><div class="sub">Gr ' + esc(s.grade || "-") + ' &middot; ' + esc(s.eligibility || "-") + ' &middot; ' + school + '</div></div>' +
+    '<div class="toprow"><div><h1>' + esc(s.first_name) + ' ' + esc(s.last_name) + '</h1><div class="sub">Gr ' + esc(s.grade === 0 ? 'K' : s.grade || "-") + ' &middot; ' + esc(s.eligibility || "-") + ' &middot; ' + school + '</div></div>' +
     '<div class="topbtns"><button class="btn primary" id="btnAddGoal">+ Add goal</button></div></div>' +
     '<div class="section"><h2>Goals &amp; Probes</h2>' + goalsHtml + '</div>' +
     '<div class="section"><h2>Weekly Compliance</h2>' + mandateHtml + '</div></div></div>';
@@ -252,17 +252,53 @@ function openModal(html) { modalBox.innerHTML = html; overlay.classList.add("ope
 function closeModal() { overlay.classList.remove("open"); }
 
 function openStudentModal() {
-  openModal('<h3>New student</h3><div class="row"><div class="field"><label>First name</label><input id="f_first"></div><div class="field"><label>Last name</label><input id="f_last"></div></div>' +
-    '<div class="row"><div class="field"><label>Grade</label><input id="f_grade" type="number" placeholder="8"></div><div class="field"><label>Eligibility</label><select id="f_elig"><option>Specific Learning Disability</option><option>Speech / Language Impairment</option><option>Autism</option><option>Emotional / Behavioral</option><option>Intellectual Disability</option><option>Other Health Impairment</option></select></div></div>' +
+  let gradeOpts = '<option value="0">Pre-K / Kindergarten</option>';
+  for (let i = 1; i <= 12; i++) { 
+    let suffix = i===1?'st':i===2?'nd':i===3?'rd':'th';
+    gradeOpts += '<option value="' + i + '">' + i + suffix + ' Grade</option>'; 
+  }
+  
+  let eligOpts = '';
+  const eligs = [
+    'Specific Learning Disability', 
+    'Speech or Language Impairment', 
+    'Other Health Impairment', 
+    'Autism Spectrum Disorder', 
+    'Emotional Disturbance', 
+    'Intellectual Disability', 
+    'Multiple Disabilities', 
+    'Deaf-Blindness', 
+    'Deafness', 
+    'Hearing Impairment', 
+    'Orthopedic Impairment', 
+    'Traumatic Brain Injury', 
+    'Visual Impairment', 
+    'Developmental Delay'
+  ];
+  for (let e of eligs) { eligOpts += '<option value="' + e + '">' + e + '</option>'; }
+
+  openModal('<h3>New student</h3>' +
+    '<div class="row"><div class="field"><label>First name</label><input id="f_first"></div><div class="field"><label>Last name</label><input id="f_last"></div></div>' +
+    '<div class="row"><div class="field"><label>Grade</label><select id="f_grade">' + gradeOpts + '</select></div>' +
+    '<div class="field"><label>Eligibility</label><select id="f_elig">' + eligOpts + '</select></div></div>' +
     '<div class="actions"><button class="btn" id="m_cancel">Cancel</button><button class="btn primary" id="m_save">Add student</button></div>');
   document.getElementById("m_cancel").onclick = closeModal;
   document.getElementById("m_save").onclick = saveStudent;
 }
+
 async function saveStudent() {
-  const first = document.getElementById("f_first").value.trim(); const last = document.getElementById("f_last").value.trim();
-  const grade = document.getElementById("f_grade").value.trim(); const elig = document.getElementById("f_elig").value;
+  const first = document.getElementById("f_first").value.trim(); 
+  const last = document.getElementById("f_last").value.trim();
+  const grade = document.getElementById("f_grade").value; 
+  const elig = document.getElementById("f_elig").value;
   if (!first || !last) { alert("First and last name are required."); return; }
-  const { error } = await sb.from("students").insert({ teacher_id: session.user.id, first_name: first, last_name: last, grade: grade ? Number(grade) : null, eligibility: elig });
+  const { error } = await sb.from("students").insert({ 
+    teacher_id: session.user.id, 
+    first_name: first, 
+    last_name: last, 
+    grade: grade ? Number(grade) : null, 
+    eligibility: elig 
+  });
   if (error) { alert("Could not add student: " + error.message); return; }
   closeModal(); await loadCaseload(); renderCaseload();
 }
@@ -292,7 +328,7 @@ async function deleteGoal(id) {
 
 function openProbeModal(goalId) {
   const g = curGoals.find(x => x.id === goalId);
-  const passages = []; // populated from probe_bank in File 3
+  const passages = []; 
   let passOpts = '<option value="">No passage (manual score)</option>';
   for (const p of passages) { passOpts += '<option value="' + p.id + '">' + esc(p.title) + '</option>'; }
   openModal('<h3>Create Probe</h3><div class="ctx">' + esc(g.subject) + ' &middot; Target ' + esc(g.target_score) + '</div>' +
