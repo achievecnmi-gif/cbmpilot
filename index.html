@@ -41,7 +41,6 @@
   .btn.primary { background: #16463a; color: #fff; border-color: #16463a; }
   .btn.sm { padding: 7px 12px; font-size: 13px; }
   .btn.orange { background: #e0861e; color: #1c1408; border-color: #e0861e; }
-  .btn.danger { background: #d9534f; color: #fff; border-color: #d9534f; }
   .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 22px; }
   .card { background: #faf6ee; border: 1px solid #e6ddc9; border-radius: 12px; padding: 18px; display: flex; align-items: center; gap: 14px; }
   .card .ic { width: 40px; height: 40px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
@@ -69,7 +68,7 @@
   .empty { padding: 40px; text-align: center; color: #7a7365; }
   .back { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #1c7a5a; cursor: pointer; margin-bottom: 14px; font-weight: 600; }
   .section { background: #faf6ee; border: 1px solid #e6ddc9; border-radius: 12px; padding: 20px; margin-bottom: 18px; }
-  .section h2 { font-size: 16px; color: #1c4d40; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+  .section h2 { font-size: 16px; color: #1c4d40; margin-bottom: 14px; }
   .goalcard { border: 1px solid #e6ddc9; border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 14px; background: #fffdf8; }
   .goalcard .gmeta { font-size: 13px; color: #7a7365; margin-top: 4px; }
   .goalcard .gtitle { font-weight: 700; color: #1c4d40; font-size: 15px; }
@@ -90,8 +89,7 @@
   .modal .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
   .loading { padding: 60px; text-align: center; color: #7a7365; }
   .hint { font-size: 12px; color: #b07a1e; background: #fbf0d8; padding: 8px 10px; border-radius: 8px; margin-bottom: 12px; }
-
-  /* PROBE ACTION SCREEN STYLES */
+  .mandate-card { border: 1px solid #e6ddc9; border-radius: 10px; padding: 16px; margin-bottom: 12px; background: #fffdf8; }
   .probe-shell { display: flex; flex-direction: column; height: 100vh; background: #fff; }
   .probe-header { background: #0f3a2e; color: #fff; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid #e0861e; }
   .probe-header h2 { font-size: 18px; font-weight: 700; }
@@ -102,21 +100,17 @@
   .timer-display { font-size: 28px; font-weight: 800; font-family: monospace; color: #fff; background: #16463a; padding: 6px 16px; border-radius: 8px; }
   .timer-display.urgent { color: #d9534f; animation: pulse 1s infinite; }
   @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
-  
   .probe-body { flex: 1; padding: 30px; overflow-y: auto; max-width: 900px; margin: 0 auto; width: 100%; }
   .passage-text { font-size: 20px; line-height: 2.4; color: #2a2a2a; font-family: Georgia, serif; }
   .word-btn { cursor: pointer; padding: 2px 4px; border-radius: 4px; transition: all 0.1s; border-bottom: 2px solid transparent; display: inline-block; }
   .word-btn:hover { background: #f1ece1; }
   .word-btn.error { background: #fde8e8; color: #d9534f; border-bottom: 2px solid #d9534f; text-decoration: line-through; }
   .word-btn.stop-mark { border-right: 4px solid #2f6fb0; font-weight: bold; background: #e8f0fa; }
-  
   .probe-footer { background: #faf6ee; border-top: 1px solid #e6ddc9; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; }
   .start-btn { background: #1c7a5a; color: #fff; border: none; padding: 12px 32px; border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer; }
   .start-btn:hover { background: #145c43; }
   .start-btn.running { background: #d9534f; }
   .start-btn.mode-stop { background: #2f6fb0; }
-
-  /* MATH GRID STYLES */
   .math-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px; max-width: 800px; margin: 0 auto; }
   .math-problem { background: #fff; border: 2px solid #e6ddc9; border-radius: 12px; padding: 20px 10px; text-align: center; font-size: 28px; font-weight: 700; font-family: "Courier New", monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 140px; cursor: pointer; position: relative; transition: all 0.15s; }
   .math-problem:hover { background: #f1ece1; }
@@ -126,58 +120,46 @@
   .math-problem.error { background: #fde8e8; border-color: #d9534f; }
   .math-problem.error .answer { color: #d9534f; text-decoration: line-through; }
   .math-problem.stop-mark { border: 3px solid #2f6fb0; background: #e8f0fa; }
-  .math-problem.stop-mark::after { content: "← STOP"; position: absolute; top: 8px; right: 8px; font-size: 10px; color: #2f6fb0; font-weight: 700; }
-  
+  .math-problem.stop-mark::after { content: "STOP"; position: absolute; top: 8px; right: 8px; font-size: 10px; color: #2f6fb0; font-weight: 700; }
   .math-instruction { text-align: center; font-size: 14px; color: #7a7365; margin-bottom: 20px; padding: 10px; background: #fbf0d8; border-radius: 8px; }
-
-  /* PRINT STYLES */
   @media print {
-  body * { visibility: hidden; }
-  .print-area { visibility: visible !important; display: block !important; position: absolute; left: 0; top: 0; width: 100%; padding: 40px; }
-  .print-area * { visibility: visible !important; }
-  .no-print { display: none !important; }
-}
-.print-area { display: none; }
-.print-area p { font-size: 24px !important; line-height: 2.5 !important; font-family: "Times New Roman", serif; color: #000; }
-.print-area h1 { font-size: 32px !important; margin-bottom: 30px !important; text-align: center; }
-
-.print-math-grid { display: grid !important; grid-template-columns: repeat(4, 1fr) !important; gap: 20px !important; margin-top: 40px; }
-.print-math-problem { font-size: 20px !important; font-family: "Courier New", monospace !important; font-weight: bold !important; text-align: right !important; border: 1px solid #ccc !important; padding: 12px 20px 12px 10px !important; border-radius: 6px !important; line-height: 1.5 !important; }
-.print-math-problem .prob-num { font-size: 11px !important; color: #666 !important; text-align: left !important; display: block !important; margin-bottom: 8px !important; }
-.print-math-problem .prob-text { display: block !important; }
+    body * { visibility: hidden; }
+    .print-area { visibility: visible !important; display: block !important; position: absolute; left: 0; top: 0; width: 100%; padding: 40px; }
+    .print-area * { visibility: visible !important; }
+    .no-print { display: none !important; }
+  }
+  .print-area { display: none; }
+  .print-area p { font-size: 24px !important; line-height: 2.5 !important; font-family: "Times New Roman", serif; color: #000; }
+  .print-area h1 { font-size: 32px !important; margin-bottom: 30px !important; text-align: center; }
+  .print-math-grid { display: grid !important; grid-template-columns: repeat(4, 1fr) !important; gap: 20px !important; margin-top: 40px; }
+  .print-math-problem { font-size: 20px !important; font-family: "Courier New", monospace !important; font-weight: bold !important; text-align: right !important; border: 1px solid #ccc !important; padding: 12px 20px 12px 10px !important; border-radius: 6px !important; line-height: 1.5 !important; }
+  .print-math-problem .prob-num { font-size: 11px !important; color: #666 !important; text-align: left !important; display: block !important; margin-bottom: 8px !important; }
+  .print-math-problem .prob-text { display: block !important; }
 </style>
 </head>
 <body>
 <div id="app"><div class="loading">Connecting to CBMPilot...</div></div>
-
 <div class="overlay" id="overlay"><div class="modal" id="modalBox"></div></div>
-
 <script>
 const SUPA_URL = "https://uzraihdztcuywykmoodv.supabase.co";
 const SUPA_KEY = "sb_publishable_M5oXpskHjCMwpbF8HjhQlg_3NsqeWxj";
 const sb = window.supabase.createClient(SUPA_URL, SUPA_KEY);
-
 const PLACEHOLDER_PASSAGE = "The old house sat at the top of the hill. It had a bright red door and a small garden. Every morning, a little bird would sing in the tall tree. One day, a young boy named Leo found a key in the grass. He put the key in the red door. The door opened with a loud creak. Inside, the house was dark and dusty. Leo saw a wooden box on the table. He opened the box and found a shiny gold coin. He smiled and put the coin in his pocket. Then he ran home to tell his mother about the key. The sun was setting as he walked down the path. He could not wait to show her the treasure.";
-
 let session = null;
 let profile = null;
 let students = [];
 let goalMap = {};
 let mandateMap = {};
-
 let curStudent = null;
 let curGoals = [];
-let curMandate = null;
+let curMandates = [];
 let curLogs = [];
 let curResults = [];
-
 let probeState = { goalId: null, words: [], errors: new Set(), timeLeft: 60, timerId: null, isRunning: false, totalWords: 0, stopIndex: -1, mode: 'error', endTime: null };
 let mathState = { goalId: null, skill: 'single_add', problems: [], errors: new Set(), timeLeft: 120, timerId: null, isRunning: false, stopIndex: -1, mode: 'error', gradingEnabled: false, endTime: null };
-
 const app = document.getElementById("app");
 const overlay = document.getElementById("overlay");
 const modalBox = document.getElementById("modalBox");
-
 function initials(f, l) { return ((f || "?").charAt(0) + (l || "?").charAt(0)).toUpperCase(); }
 function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 function fmt(d) { const y = d.getFullYear(); const m = String(d.getMonth() + 1).padStart(2, "0"); const dd = String(d.getDate()).padStart(2, "0"); return y + "-" + m + "-" + dd; }
@@ -185,31 +167,27 @@ function today() { return fmt(new Date()); }
 function weekRange() { const d = new Date(); const day = (d.getDay() + 6) % 7; const mon = new Date(d); mon.setDate(d.getDate() - day); const sun = new Date(mon); sun.setDate(mon.getDate() + 6); return { start: fmt(mon), end: fmt(sun) }; }
 function ring(pct) { const c = 2 * Math.PI * 16; const off = c - (c * Math.max(0, Math.min(100, pct))) / 100; return '<svg class="ring" width="40" height="40" viewBox="0 0 40 40"><circle class="bg" cx="20" cy="20" r="16"></circle><circle class="fg" cx="20" cy="20" r="16" stroke-dasharray="' + c + '" stroke-dashoffset="' + off + '"></circle><text class="ringtxt" x="20" y="24" text-anchor="middle" transform="rotate(90 20 20)">' + Math.round(pct) + '</text></svg>'; }
 function card(ic, bg, fg, num, lbl) { return '<div class="card"><div class="ic" style="background:' + bg + ';color:' + fg + '">' + ic + '</div><div><div class="num">' + num + '</div><div class="lbl">' + lbl + '</div></div></div>'; }
-
 function renderSignIn() {
   app.innerHTML = '<div class="signin-wrap"><div class="signin-card"><div class="logo"><span class="sq">C</span><span class="name">CBMPilot</span></div><div class="tag">SpEd Progress &middot; Compliance &middot; CBM</div><input class="email-input" id="f_email" type="email" placeholder="you@school.org"><button class="email-btn" id="go">Email me a sign-in link</button></div></div>';
   document.getElementById("go").onclick = signIn;
 }
-
 function sidebar(active) {
   const whoName = esc((profile && profile.full_name) || (session && session.user.email) || "");
   const whoAv = initials((profile && profile.full_name) || "", "");
   return '<div class="sidebar"><div class="logo" style="margin:6px 4px 16px"><span class="sq">C</span><span class="name">CBMPilot</span></div><div class="nav-item' + (active === "caseload" ? " active" : "") + '" id="navCaseload"><span>&#128101;</span><div>Caseload<div class="sub">' + students.length + ' students</div></div></div><div class="nav-item"><span>&#128202;</span><div>Probes<div class="sub">Fluency / Math</div></div></div><div class="nav-item"><span>&#128203;</span><div>Compliance<div class="sub">Minutes log</div></div></div><div class="nav-item"><span>&#128196;</span><div>Reports<div class="sub">Print / parents</div></div></div><div class="nav-add" id="navAdd">+ New student</div><div class="side-foot"><div class="storage">CLOUD SYNC<div class="bar"><span></span></div>Live via Supabase &middot; any device</div><div class="who"><span class="av">' + whoAv + '</span><div>' + whoName + '</div></div><div class="signout" id="signout">Sign out</div></div></div>';
 }
-
 function wireSidebar() {
-  const nc = document.getElementById("navCaseload"); if (nc) nc.onclick = () => { location.hash = "#/"; };
+  const nc = document.getElementById("navCaseload"); if (nc) nc.onclick = function () { location.hash = "#/"; };
   const na = document.getElementById("navAdd"); if (na) na.onclick = openStudentModal;
   const so = document.getElementById("signout"); if (so) so.onclick = signOut;
 }
-
 function renderCaseload() {
   const onCaseload = students.length;
   const activeGoals = Object.keys(goalMap).length;
-  const needsMandate = students.filter(s => !mandateMap[s.id]).length;
+  const needsMandate = students.filter(function (s) { return !mandateMap[s.id]; }).length;
   const school = (profile && profile.school) ? esc(profile.school) : "Hopwood Middle School";
   let rows = "";
-  if (students.length === 0) { rows = '<tr><td colspan="7" class="empty">No students yet. Click <b>New student</b> to add your caseload.</td></tr>'; } 
+  if (students.length === 0) { rows = '<tr><td colspan="7" class="empty">No students yet. Click <b>New student</b> to add your caseload.</td></tr>'; }
   else {
     for (const s of students) {
       const g = goalMap[s.id]; let goalCell = '<span class="pill grey">No goal yet</span>'; let pct = 0;
@@ -223,103 +201,73 @@ function renderCaseload() {
   document.getElementById("btnNew").onclick = openStudentModal;
   document.getElementById("btnExport").onclick = exportRoster;
   document.getElementById("btnImport").onclick = importRoster;
-  for (const tr of document.querySelectorAll("tbody tr[data-id]")) { tr.onclick = () => { location.hash = "#/student/" + tr.dataset.id; }; }
+  for (const tr of document.querySelectorAll("tbody tr[data-id]")) { tr.onclick = function () { location.hash = "#/student/" + tr.dataset.id; }; }
 }
-
 function renderProfile() {
   const s = curStudent;
   const school = (profile && profile.school) ? esc(profile.school) : "Hopwood Middle School";
   const wr = weekRange();
-  const weekMin = curLogs.filter(l => l.log_date >= wr.start && l.log_date <= wr.end).reduce((a, l) => a + (Number(l.minutes_delivered) || 0), 0);
-  const reqMin = curMandate ? Number(curMandate.minutes_per_week) : 0;
-  const pctWeek = reqMin > 0 ? Math.min(100, (weekMin / reqMin) * 100) : 0;
-
   let goalsHtml = "";
   if (curGoals.length === 0) { goalsHtml = '<div class="mini">No goals yet. Add a goal like "Reading Fluency - 80 WCPM by May 2027".</div>'; }
   else {
     for (const g of curGoals) {
       const target = Number(g.target_score) || 0; const cur = Number(g.current_score) || 0; const pct = target > 0 ? (cur / target) * 100 : 0;
-      const lastRes = curResults.filter(r => r.goal_id === g.id).sort((a, b) => (a.test_date < b.test_date ? 1 : -1))[0];
-      const isMath = g.subject && g.subject.includes("Math");
+      const lastRes = curResults.filter(function (r) { return r.goal_id === g.id; }).sort(function (a, b) { return a.test_date < b.test_date ? 1 : -1; })[0];
+      const isMath = g.subject && g.subject.indexOf("Math") === 0;
       const btnLabel = isMath ? "Create Math Probe" : "Create Probe";
       goalsHtml += '<div class="goalcard"><div style="flex:1"><div class="gtitle">' + esc(g.subject) + '</div><div class="gmeta">Target ' + esc(g.target_score) + ' &middot; Current ' + (g.current_score == null ? "-" : esc(g.current_score)) + ' &middot; Due ' + esc(g.deadline) + (lastRes ? ' &middot; Last test ' + esc(lastRes.test_date) : '') + '</div></div><div style="display:flex;gap:8px;align-items:center">' + ring(pct) + '<button class="btn sm orange" data-probe="' + g.id + '">' + btnLabel + '</button><button class="btn sm" data-delgoal="' + g.id + '">Delete</button></div></div>';
     }
   }
-
-  let mandateHtml = "";
-  if (!curMandate) {
-    mandateHtml = '<div class="hint">No weekly mandate set. Add one to start tracking the 30-minute compliance.</div><div class="row"><div class="field" style="flex:2"><label>Service type</label><input id="mn_service" placeholder="Reading Intervention"></div><div class="field"><label>Min / week</label><input id="mn_min" type="number" value="30"></div><div class="field"><label>Days / week</label><input id="mn_freq" type="number" value="4"></div></div><button class="btn primary sm" id="saveMandate">Save mandate</button>';
+  let complianceHtml = "";
+  if (curMandates.length === 0) {
+    complianceHtml = '<div class="hint">No mandates set yet. Add a service mandate to start tracking compliance minutes.</div><button class="btn primary sm" id="btnAddMandate">+ Add mandate</button>';
   } else {
-    let logRows = "";
-    const recent = curLogs.slice().sort((a, b) => (a.log_date < b.log_date ? 1 : -1)).slice(0, 6);
-    for (const l of recent) { logRows += '<div class="logrow"><span>' + esc(l.log_date) + '</span><span>' + esc(l.minutes_delivered) + ' min' + (l.notes ? ' &middot; ' + esc(l.notes) : '') + '</span></div>'; }
-    mandateHtml = '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px"><div><div class="mini">' + esc(curMandate.service_type) + ' &middot; ' + esc(curMandate.minutes_per_week) + ' min/wk &middot; ' + esc(curMandate.frequency) + ' days/wk</div><div style="font-size:18px;font-weight:800;color:#1c4d40;margin-top:4px">' + weekMin + ' / ' + esc(curMandate.minutes_per_week) + ' min this week</div></div><button class="btn primary sm" id="logSession">+ Log session</button></div><div class="weekbar"><span style="width:' + pctWeek + '%"></span></div><div style="margin-top:10px">' + (logRows || '<div class="mini">No sessions logged yet.</div>') + '</div>';
+    for (const m of curMandates) {
+      const weekMin = curLogs.filter(function (l) { return l.log_date >= wr.start && l.log_date <= wr.end && l.mandate_id === m.id; }).reduce(function (a, l) { return a + (Number(l.minutes_delivered) || 0); }, 0);
+      const reqMin = Number(m.minutes_per_week) || 0;
+      const pctWeek = reqMin > 0 ? Math.min(100, (weekMin / reqMin) * 100) : 0;
+      const statusIcon = pctWeek >= 100 ? '<span style="color:#1c7a5a;font-weight:700">On track</span>' : (pctWeek >= 50 ? '<span style="color:#b07a1e;font-weight:700">In progress</span>' : '<span style="color:#d9534f;font-weight:700">Behind</span>');
+      let logRows = "";
+      const recent = curLogs.filter(function (l) { return l.mandate_id === m.id; }).slice().sort(function (a, b) { return a.log_date < b.log_date ? 1 : -1; }).slice(0, 4);
+      for (const l of recent) { logRows += '<div class="logrow"><span>' + esc(l.log_date) + '</span><span>' + esc(l.minutes_delivered) + ' min' + (l.notes ? ' &middot; ' + esc(l.notes) : '') + '</span></div>'; }
+      complianceHtml += '<div class="mandate-card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px"><div><div style="font-weight:700;color:#1c4d40;font-size:15px">' + esc(m.service_type) + '</div><div class="mini">' + esc(m.minutes_per_week) + ' min/wk &middot; ' + esc(m.frequency) + ' days/wk &middot; ' + statusIcon + '</div></div><div style="display:flex;gap:8px"><button class="btn sm primary" data-logmandate="' + m.id + '">+ Log session</button><button class="btn sm" data-delmandate="' + m.id + '">Delete</button></div></div><div style="font-size:18px;font-weight:800;color:#1c4d40;margin:8px 0">' + weekMin + ' / ' + esc(m.minutes_per_week) + ' min this week</div><div class="weekbar"><span style="width:' + pctWeek + '%"></span></div><div style="margin-top:10px">' + (logRows || '<div class="mini">No sessions logged yet.</div>') + '</div></div>';
+    }
+    complianceHtml += '<button class="btn sm" id="btnAddMandate" style="margin-top:4px">+ Add another mandate</button>';
   }
-
-  app.innerHTML = '<div class="shell">' + sidebar("caseload") + '<div class="main"><div class="back" id="backBtn">&larr; Back to caseload</div><div class="toprow"><div><h1>' + esc(s.first_name) + ' ' + esc(s.last_name) + '</h1><div class="sub">Gr ' + esc(s.grade === 0 ? 'K' : s.grade || "-") + ' &middot; ' + esc(s.eligibility || "-") + ' &middot; ' + school + '</div></div><div class="topbtns"><button class="btn primary" id="btnAddGoal">+ Add goal</button></div></div><div class="section"><h2>Goals &amp; Probes</h2>' + goalsHtml + '</div><div class="section"><h2>Weekly Compliance</h2>' + mandateHtml + '</div></div></div>';
+  app.innerHTML = '<div class="shell">' + sidebar("caseload") + '<div class="main"><div class="back" id="backBtn">&larr; Back to caseload</div><div class="toprow"><div><h1>' + esc(s.first_name) + ' ' + esc(s.last_name) + '</h1><div class="sub">Gr ' + esc(s.grade === 0 ? 'K' : s.grade || "-") + ' &middot; ' + esc(s.eligibility || "-") + ' &middot; ' + school + '</div></div><div class="topbtns"><button class="btn primary" id="btnAddGoal">+ Add goal</button></div></div><div class="section"><h2>Goals &amp; Probes</h2>' + goalsHtml + '</div><div class="section"><h2>Weekly Compliance</h2>' + complianceHtml + '</div></div></div>';
   wireSidebar();
-  document.getElementById("backBtn").onclick = () => { location.hash = "#/"; };
-  document.getElementById("btnAddGoal").onclick = () => openGoalModal();
-  for (const b of document.querySelectorAll("[data-probe]")) { b.onclick = () => { location.hash = "#/probe/" + b.dataset.probe; }; }
-  for (const b of document.querySelectorAll("[data-delgoal]")) { b.onclick = () => deleteGoal(b.dataset.delgoal); }
-  const sm = document.getElementById("saveMandate"); if (sm) sm.onclick = saveMandate;
-  const ls = document.getElementById("logSession"); if (ls) ls.onclick = openLogModal;
+  document.getElementById("backBtn").onclick = function () { location.hash = "#/"; };
+  document.getElementById("btnAddGoal").onclick = function () { openGoalModal(); };
+  document.getElementById("btnAddMandate").onclick = function () { openMandateModal(); };
+  for (const b of document.querySelectorAll("[data-probe]")) { b.onclick = function () { location.hash = "#/probe/" + b.dataset.probe; }; }
+  for (const b of document.querySelectorAll("[data-delgoal]")) { b.onclick = function () { deleteGoal(b.dataset.delgoal); }; }
+  for (const b of document.querySelectorAll("[data-logmandate]")) { b.onclick = function () { openLogModal(b.dataset.logmandate); }; }
+  for (const b of document.querySelectorAll("[data-delmandate]")) { b.onclick = function () { deleteMandate(b.dataset.delmandate); }; }
 }
-
-// --- READING PROBE SCREEN ---
 function renderProbeScreen(goalId) {
-  const g = curGoals.find(x => x.id === goalId);
+  const g = curGoals.find(function (x) { return x.id === goalId; });
   if (!g) { location.hash = "#/student/" + curStudent.id; return; }
-  
   probeState.goalId = goalId;
-  probeState.words = PLACEHOLDER_PASSAGE.trim().split(/\s+/);
+  probeState.words = PLACEHOLDER_PASSAGE.trim().split(" ");
   probeState.errors = new Set();
   probeState.timeLeft = 60;
   probeState.isRunning = false;
   probeState.totalWords = probeState.words.length;
   probeState.stopIndex = -1;
   probeState.mode = 'error';
+  probeState.endTime = null;
   if (probeState.timerId) clearInterval(probeState.timerId);
-
   let wordsHtml = "";
-  for (let i = 0; i < probeState.words.length; i++) {
-    wordsHtml += '<span class="word-btn" data-idx="' + i + '">' + esc(probeState.words[i]) + ' </span>';
-  }
-
-  app.innerHTML = '<div class="probe-shell no-print">' +
-    '<div class="probe-header">' +
-      '<div><button class="btn sm" id="backToProfile" style="background:transparent;color:#fff;border-color:#8fb6a6;margin-right:12px">&larr; Exit</button><h2>' + esc(curStudent.first_name) + ' ' + esc(curStudent.last_name) + ' &middot; ' + esc(g.subject) + '</h2></div>' +
-      '<div class="probe-stats">' +
-        '<div class="stat-box"><div class="val" id="stat-wc">0</div><div class="lbl">Words Correct</div></div>' +
-        '<div class="stat-box"><div class="val" id="stat-err">0</div><div class="lbl">Errors</div></div>' +
-        '<div class="stat-box"><div class="val" id="stat-wcpm">0</div><div class="lbl">WCPM</div></div>' +
-        '<div class="timer-display" id="timer-display">01:00</div>' +
-      '</div>' +
-    '</div>' +
-    '<div class="probe-body"><div class="passage-text" id="passage-text">' + wordsHtml + '</div></div>' +
-    '<div class="probe-footer">' +
-      '<button class="btn" id="btnPrint">Print Passage for Student</button>' +
-      '<div style="display:flex;gap:10px">' +
-        '<button class="start-btn" id="btnStart">Start 60-Second Timer</button>' +
-        '<button class="start-btn mode-stop" id="btnMarkStop" style="display:none">Mark Last Word Read</button>' +
-        '<button class="btn primary" id="btnSaveFinish">Save &amp; Finish</button>' +
-      '</div>' +
-    '</div>' +
-  '</div>' +
-  '<div class="print-area"><h1>Reading Fluency Probe</h1><p>' + esc(PLACEHOLDER_PASSAGE) + '</p><p style="margin-top:40px;font-size:14px">Student Name: _______________________ Date: ____________</p></div>';
-
-  document.getElementById("backToProfile").onclick = () => { location.hash = "#/student/" + curStudent.id; };
+  for (let i = 0; i < probeState.words.length; i++) { wordsHtml += '<span class="word-btn" data-idx="' + i + '">' + esc(probeState.words[i]) + ' </span>'; }
+  app.innerHTML = '<div class="probe-shell no-print"><div class="probe-header"><div><button class="btn sm" id="backToProfile" style="background:transparent;color:#fff;border-color:#8fb6a6;margin-right:12px">&larr; Exit</button><h2>' + esc(curStudent.first_name) + ' ' + esc(curStudent.last_name) + ' &middot; ' + esc(g.subject) + '</h2></div><div class="probe-stats"><div class="stat-box"><div class="val" id="stat-wc">0</div><div class="lbl">Words Correct</div></div><div class="stat-box"><div class="val" id="stat-err">0</div><div class="lbl">Errors</div></div><div class="stat-box"><div class="val" id="stat-wcpm">0</div><div class="lbl">WCPM</div></div><div class="timer-display" id="timer-display">01:00</div></div></div><div class="probe-body"><div class="passage-text" id="passage-text">' + wordsHtml + '</div></div><div class="probe-footer"><button class="btn" id="btnPrint">Print Passage for Student</button><div style="display:flex;gap:10px"><button class="start-btn" id="btnStart">Start 60-Second Timer</button><button class="start-btn mode-stop" id="btnMarkStop" style="display:none">Mark Last Word Read</button><button class="btn primary" id="btnSaveFinish">Save &amp; Finish</button></div></div></div><div class="print-area"><h1>Reading Fluency Probe</h1><p>' + esc(PLACEHOLDER_PASSAGE) + '</p><p style="margin-top:40px;font-size:14px">Student Name: _______________________ Date: ____________</p></div>';
+  document.getElementById("backToProfile").onclick = function () { location.hash = "#/student/" + curStudent.id; };
   document.getElementById("btnStart").onclick = toggleTimer;
   document.getElementById("btnMarkStop").onclick = enableStopMode;
-  document.getElementById("btnSaveFinish").onclick = () => saveProbeData(goalId);
-  document.getElementById("btnPrint").onclick = () => window.print();
-
-  for (const w of document.querySelectorAll(".word-btn")) {
-    w.onclick = () => handleWordClick(parseInt(w.dataset.idx));
-  }
+  document.getElementById("btnSaveFinish").onclick = function () { saveProbeData(goalId); };
+  document.getElementById("btnPrint").onclick = function () { window.print(); };
+  for (const w of document.querySelectorAll(".word-btn")) { w.onclick = function () { handleWordClick(parseInt(w.dataset.idx)); }; }
   updateProbeStats();
 }
-
 function enableStopMode() {
   probeState.mode = 'stop';
   const btn = document.getElementById("btnMarkStop");
@@ -327,7 +275,6 @@ function enableStopMode() {
   btn.style.opacity = "0.7";
   document.body.style.cursor = "crosshair";
 }
-
 function toggleTimer() {
   const btn = document.getElementById("btnStart");
   if (probeState.isRunning) {
@@ -341,7 +288,7 @@ function toggleTimer() {
     btn.classList.add("running");
     document.getElementById("btnMarkStop").style.display = "none";
     probeState.endTime = Date.now() + (probeState.timeLeft * 1000);
-    probeState.timerId = setInterval(() => {
+    probeState.timerId = setInterval(function () {
       probeState.timeLeft = Math.max(0, Math.ceil((probeState.endTime - Date.now()) / 1000));
       updateTimerDisplay();
       if (probeState.timeLeft <= 0) {
@@ -355,43 +302,34 @@ function toggleTimer() {
     }, 200);
   }
 }
-
 function updateTimerDisplay() {
   const m = Math.floor(probeState.timeLeft / 60);
   const s = probeState.timeLeft % 60;
   const el = document.getElementById("timer-display");
   el.textContent = String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
-  if (probeState.timeLeft <= 10) el.classList.add("urgent");
-  else el.classList.remove("urgent");
+  if (probeState.timeLeft <= 10) el.classList.add("urgent"); else el.classList.remove("urgent");
 }
-
 function handleWordClick(idx) {
   const wordEl = document.querySelector('.word-btn[data-idx="' + idx + '"]');
   if (probeState.mode === 'stop') {
     probeState.stopIndex = idx;
-    document.querySelectorAll('.word-btn.stop-mark').forEach(el => el.classList.remove('stop-mark'));
+    document.querySelectorAll('.word-btn.stop-mark').forEach(function (el) { el.classList.remove('stop-mark'); });
     wordEl.classList.add('stop-mark');
     probeState.mode = 'error';
     document.getElementById("btnMarkStop").textContent = "Marked!";
     document.body.style.cursor = "default";
     updateProbeStats();
   } else {
-    if (probeState.errors.has(idx)) {
-      probeState.errors.delete(idx);
-      wordEl.classList.remove("error");
-    } else {
-      probeState.errors.add(idx);
-      wordEl.classList.add("error");
-    }
+    if (probeState.errors.has(idx)) { probeState.errors.delete(idx); wordEl.classList.remove("error"); }
+    else { probeState.errors.add(idx); wordEl.classList.add("error"); }
     updateProbeStats();
   }
 }
-
 function updateProbeStats() {
   let wordsAttempted = probeState.totalWords;
   if (probeState.stopIndex >= 0) wordsAttempted = probeState.stopIndex + 1;
   let errorsInRange = 0;
-  probeState.errors.forEach(errIdx => { if (errIdx < wordsAttempted) errorsInRange++; });
+  probeState.errors.forEach(function (errIdx) { if (errIdx < wordsAttempted) errorsInRange++; });
   const wc = wordsAttempted - errorsInRange;
   const elapsed = 60 - probeState.timeLeft;
   let wcpm = 0;
@@ -400,22 +338,19 @@ function updateProbeStats() {
   document.getElementById("stat-err").textContent = errorsInRange;
   document.getElementById("stat-wcpm").textContent = wcpm;
 }
-
 async function saveProbeData(goalId) {
   if (probeState.timerId) clearInterval(probeState.timerId);
   let wordsAttempted = probeState.totalWords;
   if (probeState.stopIndex >= 0) wordsAttempted = probeState.stopIndex + 1;
   let errorsInRange = 0;
-  probeState.errors.forEach(errIdx => { if (errIdx < wordsAttempted) errorsInRange++; });
-  const score = wordsAttempted - errorsInRange; 
-  const { error } = await sb.from("probe_results").insert({ student_id: curStudent.id, goal_id: goalId, test_date: today(), score: score, notes: "WCPM: " + score + " | Errors: " + errorsInRange + " | Stopped at word: " + (probeState.stopIndex + 1) });
-  if (error) { alert("Save failed: " + error.message); return; }
+  probeState.errors.forEach(function (errIdx) { if (errIdx < wordsAttempted) errorsInRange++; });
+  const score = wordsAttempted - errorsInRange;
+  const res = await sb.from("probe_results").insert({ student_id: curStudent.id, goal_id: goalId, test_date: today(), score: score, notes: "WCPM: " + score + " | Errors: " + errorsInRange + " | Stopped at word: " + (probeState.stopIndex + 1) });
+  if (res.error) { alert("Save failed: " + res.error.message); return; }
   await sb.from("goals").update({ current_score: score }).eq("id", goalId);
   alert("Probe saved! Score: " + score + " WCPM");
   location.hash = "#/student/" + curStudent.id;
 }
-
-// --- MATH PROBE SCREEN ---
 function generateMathProblems(skill) {
   let problems = [];
   for (let i = 0; i < 25; i++) {
@@ -424,37 +359,27 @@ function generateMathProblems(skill) {
     else if (skill === 'single_sub') { n1 = Math.floor(Math.random() * 8) + 2; n2 = Math.floor(Math.random() * (n1 - 1)) + 1; answer = n1 - n2; }
     else if (skill === 'double_add') { n1 = Math.floor(Math.random() * 90) + 10; n2 = Math.floor(Math.random() * 90) + 10; answer = n1 + n2; }
     else if (skill === 'double_sub') { n1 = Math.floor(Math.random() * 80) + 20; n2 = Math.floor(Math.random() * (n1 - 10)) + 10; answer = n1 - n2; }
-    else if (skill === 'double_add_regroup') {
-      n1 = Math.floor(Math.random() * 80) + 10; n2 = Math.floor(Math.random() * 90) + 10;
-      while ((n1 % 10) + (n2 % 10) < 10) { n2 = Math.floor(Math.random() * 90) + 10; }
-      answer = n1 + n2;
-    }
-    else if (skill === 'double_sub_regroup') {
-      n1 = Math.floor(Math.random() * 80) + 20; n2 = Math.floor(Math.random() * 90) + 10;
-      while (n1 <= n2 || (n1 % 10) >= (n2 % 10)) { n1 = Math.floor(Math.random() * 80) + 20; n2 = Math.floor(Math.random() * 90) + 10; }
-      answer = n1 - n2;
-    }
-    problems.push({ id: i, n1: n1, n2: n2, op: skill.includes('sub') ? '-' : '+', answer: answer });
+    else if (skill === 'double_add_regroup') { n1 = Math.floor(Math.random() * 80) + 10; n2 = Math.floor(Math.random() * 90) + 10; while ((n1 % 10) + (n2 % 10) < 10) { n2 = Math.floor(Math.random() * 90) + 10; } answer = n1 + n2; }
+    else if (skill === 'double_sub_regroup') { n1 = Math.floor(Math.random() * 80) + 20; n2 = Math.floor(Math.random() * 90) + 10; while (n1 <= n2 || (n1 % 10) >= (n2 % 10)) { n1 = Math.floor(Math.random() * 80) + 20; n2 = Math.floor(Math.random() * 90) + 10; } answer = n1 - n2; }
+    problems.push({ id: i, n1: n1, n2: n2, op: skill.indexOf('sub') >= 0 ? '-' : '+', answer: answer });
   }
   return problems;
 }
-
 function renderMathProbeScreen(goalId) {
-  const g = curGoals.find(x => x.id === goalId);
+  const g = curGoals.find(function (x) { return x.id === goalId; });
   if (!g) { location.hash = "#/student/" + curStudent.id; return; }
-
   mathState.goalId = goalId;
   mathState.errors = new Set();
   mathState.timeLeft = 120;
   mathState.isRunning = false;
   mathState.stopIndex = -1;
   mathState.mode = 'error';
+  mathState.gradingEnabled = false;
+  mathState.endTime = null;
   if (mathState.timerId) clearInterval(mathState.timerId);
-
   mathState.problems = generateMathProblems(mathState.skill);
   renderMathUI(g);
 }
-
 function renderMathUI(g) {
   let gridHtml = "";
   for (let i = 0; i < mathState.problems.length; i++) {
@@ -466,57 +391,24 @@ function renderMathUI(g) {
     if (isStop) classes += ' stop-mark';
     gridHtml += '<div class="' + classes + '" data-idx="' + i + '"><div class="prob-num">Problem ' + (i + 1) + '</div><div class="prob-text">' + p.n1 + '<br>' + p.op + ' ' + p.n2 + '<br>____</div><div class="answer">=' + p.answer + '</div></div>';
   }
-
-  const timerStr = "02:00";
   const startBtnText = mathState.isRunning ? "Pause Timer" : "Start 2-Minute Timer";
   const startBtnClass = mathState.isRunning ? "start-btn running" : "start-btn";
-  const showMarkStop = mathState.gradingEnabled && mathState.stopIndex < 0 ? '<button class="start-btn mode-stop" id="btnMarkStop">Mark Last Problem</button>' : '';
-
-  let instructionText = "Teacher view: Answers shown in green. Start the timer — grading unlocks when time expires.";
-if (mathState.gradingEnabled) {
-  if (mathState.stopIndex >= 0) instructionText = "Stop marked at Problem " + (mathState.stopIndex + 1) + ". Click problems student got wrong.";
-  else instructionText = "Timer stopped. Click 'Mark Last Problem' then click the last problem student attempted.";
-}
-
-  app.innerHTML = '<div class="probe-shell no-print">' +
-    '<div class="probe-header">' +
-      '<div><button class="btn sm" id="backToProfile" style="background:transparent;color:#fff;border-color:#8fb6a6;margin-right:12px">&larr; Exit</button><h2>' + esc(curStudent.first_name) + ' ' + esc(curStudent.last_name) + ' &middot; ' + esc(g.subject) + '</h2></div>' +
-      '<div class="probe-stats">' +
-        '<div class="stat-box"><div class="val" id="stat-correct">25</div><div class="lbl">Problems Correct</div></div>' +
-        '<div class="stat-box"><div class="val" id="stat-err">0</div><div class="lbl">Errors</div></div>' +
-        '<div class="timer-display" id="timer-display">' + timerStr + '</div>' +
-      '</div>' +
-    '</div>' +
-    '<div class="probe-body"><div class="math-instruction">' + instructionText + '</div><div class="math-grid">' + gridHtml + '</div></div>' +
-    '<div class="probe-footer">' +
-      '<button class="btn" id="btnPrint">Print Student Copy</button>' +
-      '<div style="display:flex;gap:10px">' +
-        '<button class="' + startBtnClass + '" id="btnStart">' + startBtnText + '</button>' +
-        showMarkStop +
-        '<button class="btn primary" id="btnSaveFinish">Save &amp; Finish</button>' +
-      '</div>' +
-    '</div>' +
-  '</div>' +
-  '<div class="print-area"><h1>Math Computation Probe</h1><p style="text-align:center;font-size:16px">Skill: ' + esc(mathState.skill.replace(/_/g, ' ').toUpperCase()) + '</p><div class="print-math-grid">' + 
-  mathState.problems.map((p, i) => '</div>' +
-'<div class="print-area"><h1>Math Computation Probe</h1><p style="text-align:center;font-size:16px">Skill: ' + esc(mathState.skill.replace(/_/g, ' ').toUpperCase()) + '</p><div class="print-math-grid">' + 
-mathState.problems.map((p, i) => '<div class="print-math-problem"><span class="prob-num">' + (i+1) + ')</span><div class="prob-text">' + p.n1 + '<br>' + p.op + ' ' + p.n2 + '<br>____</div></div>').join('') + 
-'</div><p style="margin-top:40px;font-size:14px">Student Name: _______________________ Date: ____________ Score: _______ / 25</p></div>';
-
-  document.getElementById("backToProfile").onclick = () => { location.hash = "#/student/" + curStudent.id; };
+  const showMarkStop = (mathState.gradingEnabled && mathState.stopIndex < 0) ? '<button class="start-btn mode-stop" id="btnMarkStop">Mark Last Problem</button>' : '';
+  let instructionText = "Teacher view: Answers shown in green. Start the timer - grading unlocks when time expires.";
+  if (mathState.gradingEnabled) {
+    if (mathState.stopIndex >= 0) instructionText = "Stop marked at Problem " + (mathState.stopIndex + 1) + ". Click problems student got wrong.";
+    else instructionText = "Timer stopped. Click 'Mark Last Problem' then click the last problem student attempted.";
+  }
+  app.innerHTML = '<div class="probe-shell no-print"><div class="probe-header"><div><button class="btn sm" id="backToProfile" style="background:transparent;color:#fff;border-color:#8fb6a6;margin-right:12px">&larr; Exit</button><h2>' + esc(curStudent.first_name) + ' ' + esc(curStudent.last_name) + ' &middot; ' + esc(g.subject) + '</h2></div><div class="probe-stats"><div class="stat-box"><div class="val" id="stat-correct">25</div><div class="lbl">Problems Correct</div></div><div class="stat-box"><div class="val" id="stat-err">0</div><div class="lbl">Errors</div></div><div class="timer-display" id="timer-display">02:00</div></div></div><div class="probe-body"><div class="math-instruction">' + instructionText + '</div><div class="math-grid">' + gridHtml + '</div></div><div class="probe-footer"><button class="btn" id="btnPrint">Print Student Copy</button><div style="display:flex;gap:10px"><button class="' + startBtnClass + '" id="btnStart">' + startBtnText + '</button>' + showMarkStop + '<button class="btn primary" id="btnSaveFinish">Save &amp; Finish</button></div></div></div><div class="print-area"><h1>Math Computation Probe</h1><p style="text-align:center;font-size:16px">Skill: ' + esc(mathState.skill.replace(/_/g, ' ').toUpperCase()) + '</p><div class="print-math-grid">' + mathState.problems.map(function (p, i) { return '<div class="print-math-problem"><span class="prob-num">' + (i + 1) + ')</span><div class="prob-text">' + p.n1 + '<br>' + p.op + ' ' + p.n2 + '<br>____</div></div>'; }).join('') + '</div><p style="margin-top:40px;font-size:14px">Student Name: _______________________ Date: ____________ Score: _______ / 25</p></div>';
+  document.getElementById("backToProfile").onclick = function () { location.hash = "#/student/" + curStudent.id; };
   document.getElementById("btnStart").onclick = toggleMathTimer;
-  document.getElementById("btnSaveFinish").onclick = () => saveMathProbe(goalId);
-  document.getElementById("btnPrint").onclick = () => window.print();
-  
+  document.getElementById("btnSaveFinish").onclick = function () { saveMathProbe(goalId); };
+  document.getElementById("btnPrint").onclick = function () { window.print(); };
   const markStopBtn = document.getElementById("btnMarkStop");
   if (markStopBtn) markStopBtn.onclick = enableMathStopMode;
-
-  for (const prob of document.querySelectorAll(".math-problem")) {
-    prob.onclick = () => handleMathClick(parseInt(prob.dataset.idx), g);
-  }
+  for (const prob of document.querySelectorAll(".math-problem")) { prob.onclick = function () { handleMathClick(parseInt(prob.dataset.idx), g); }; }
   updateMathStats();
 }
-
 function enableMathStopMode() {
   mathState.mode = 'stop';
   const btn = document.getElementById("btnMarkStop");
@@ -524,7 +416,6 @@ function enableMathStopMode() {
   btn.style.opacity = "0.7";
   document.body.style.cursor = "crosshair";
 }
-
 function toggleMathTimer() {
   const btn = document.getElementById("btnStart");
   if (mathState.isRunning) {
@@ -536,9 +427,10 @@ function toggleMathTimer() {
     mathState.isRunning = true;
     btn.textContent = "Pause Timer";
     btn.classList.add("running");
-    if (document.getElementById("btnMarkStop")) document.getElementById("btnMarkStop").style.display = "none";
+    const ms = document.getElementById("btnMarkStop");
+    if (ms) ms.style.display = "none";
     mathState.endTime = Date.now() + (mathState.timeLeft * 1000);
-    mathState.timerId = setInterval(() => {
+    mathState.timerId = setInterval(function () {
       mathState.timeLeft = Math.max(0, Math.ceil((mathState.endTime - Date.now()) / 1000));
       updateMathTimerDisplay();
       if (mathState.timeLeft <= 0) {
@@ -546,24 +438,18 @@ function toggleMathTimer() {
         mathState.isRunning = false;
         mathState.gradingEnabled = true;
         btn.style.display = "none";
-        renderMathUI(curGoals.find(x => x.id === mathState.goalId));
+        renderMathUI(curGoals.find(function (x) { return x.id === mathState.goalId; }));
       }
     }, 200);
   }
 }
-    }, 1000);
-  }
-}
-
 function updateMathTimerDisplay() {
   const m = Math.floor(mathState.timeLeft / 60);
   const s = mathState.timeLeft % 60;
   const el = document.getElementById("timer-display");
   el.textContent = String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
-  if (mathState.timeLeft <= 10) el.classList.add("urgent");
-  else el.classList.remove("urgent");
+  if (mathState.timeLeft <= 10) el.classList.add("urgent"); else el.classList.remove("urgent");
 }
-
 function handleMathClick(idx, g) {
   if (mathState.mode === 'stop') {
     mathState.stopIndex = idx;
@@ -575,53 +461,43 @@ function handleMathClick(idx, g) {
   } else {
     if (!mathState.gradingEnabled) { return; }
     const probEl = document.querySelector('.math-problem[data-idx="' + idx + '"]');
-    if (mathState.errors.has(idx)) {
-      mathState.errors.delete(idx);
-      probEl.classList.remove('error');
-    } else {
-      mathState.errors.add(idx);
-      probEl.classList.add('error');
-    }
+    if (mathState.errors.has(idx)) { mathState.errors.delete(idx); probEl.classList.remove('error'); }
+    else { mathState.errors.add(idx); probEl.classList.add('error'); }
     updateMathStats();
   }
 }
-
 function updateMathStats() {
   let problemsAttempted = 25;
   if (mathState.stopIndex >= 0) problemsAttempted = mathState.stopIndex + 1;
   let errorsInRange = 0;
-  mathState.errors.forEach(errIdx => { if (errIdx < problemsAttempted) errorsInRange++; });
+  mathState.errors.forEach(function (errIdx) { if (errIdx < problemsAttempted) errorsInRange++; });
   const correct = problemsAttempted - errorsInRange;
   const wcEl = document.getElementById("stat-correct");
   const errEl = document.getElementById("stat-err");
   if (wcEl) wcEl.textContent = correct;
   if (errEl) errEl.textContent = errorsInRange;
 }
-
 async function saveMathProbe(goalId) {
   if (mathState.timerId) clearInterval(mathState.timerId);
   let problemsAttempted = 25;
   if (mathState.stopIndex >= 0) problemsAttempted = mathState.stopIndex + 1;
   let errorsInRange = 0;
-  mathState.errors.forEach(errIdx => { if (errIdx < problemsAttempted) errorsInRange++; });
+  mathState.errors.forEach(function (errIdx) { if (errIdx < problemsAttempted) errorsInRange++; });
   const score = problemsAttempted - errorsInRange;
-  const { error } = await sb.from("probe_results").insert({ student_id: curStudent.id, goal_id: goalId, test_date: today(), score: score, notes: "Math Skill: " + mathState.skill + " | Correct: " + score + " | Errors: " + errorsInRange + " | Stopped at problem: " + (mathState.stopIndex + 1) });
-  if (error) { alert("Save failed: " + error.message); return; }
+  const res = await sb.from("probe_results").insert({ student_id: curStudent.id, goal_id: goalId, test_date: today(), score: score, notes: "Math Skill: " + mathState.skill + " | Correct: " + score + " | Errors: " + errorsInRange + " | Stopped at problem: " + (mathState.stopIndex + 1) });
+  if (res.error) { alert("Save failed: " + res.error.message); return; }
   await sb.from("goals").update({ current_score: score }).eq("id", goalId);
   alert("Math Probe saved! Score: " + score + " / " + problemsAttempted);
   location.hash = "#/student/" + curStudent.id;
 }
-
-// --- MODALS ---
 function openModal(html) { modalBox.innerHTML = html; overlay.classList.add("open"); }
 function closeModal() { overlay.classList.remove("open"); }
-
 function openStudentModal() {
   let gradeOpts = '<option value="0">Pre-K / Kindergarten</option>';
-  for (let i = 1; i <= 12; i++) { let suffix = i===1?'st':i===2?'nd':i===3?'rd':'th'; gradeOpts += '<option value="' + i + '">' + i + suffix + ' Grade</option>'; }
+  for (let i = 1; i <= 12; i++) { let suffix = i === 1 ? 'st' : i === 2 ? 'nd' : i === 3 ? 'rd' : 'th'; gradeOpts += '<option value="' + i + '">' + i + suffix + ' Grade</option>'; }
   let eligOpts = '';
   const eligs = ['Specific Learning Disability', 'Speech or Language Impairment', 'Other Health Impairment', 'Autism Spectrum Disorder', 'Emotional Disturbance', 'Intellectual Disability', 'Multiple Disabilities', 'Deaf-Blindness', 'Deafness', 'Hearing Impairment', 'Orthopedic Impairment', 'Traumatic Brain Injury', 'Visual Impairment', 'Developmental Delay'];
-  for (let e of eligs) { eligOpts += '<option value="' + e + '">' + e + '</option>'; }
+  for (const e of eligs) { eligOpts += '<option value="' + e + '">' + e + '</option>'; }
   openModal('<h3>New student</h3><div class="row"><div class="field"><label>First name</label><input id="f_first"></div><div class="field"><label>Last name</label><input id="f_last"></div></div><div class="row"><div class="field"><label>Grade</label><select id="f_grade">' + gradeOpts + '</select></div><div class="field"><label>Eligibility</label><select id="f_elig">' + eligOpts + '</select></div></div><div class="actions"><button class="btn" id="m_cancel">Cancel</button><button class="btn primary" id="m_save">Add student</button></div>');
   document.getElementById("m_cancel").onclick = closeModal;
   document.getElementById("m_save").onclick = saveStudent;
@@ -630,11 +506,10 @@ async function saveStudent() {
   const first = document.getElementById("f_first").value.trim(); const last = document.getElementById("f_last").value.trim();
   const grade = document.getElementById("f_grade").value; const elig = document.getElementById("f_elig").value;
   if (!first || !last) { alert("First and last name are required."); return; }
-  const { error } = await sb.from("students").insert({ teacher_id: session.user.id, first_name: first, last_name: last, grade: grade ? Number(grade) : null, eligibility: elig });
-  if (error) { alert("Could not add student: " + error.message); return; }
+  const res = await sb.from("students").insert({ teacher_id: session.user.id, first_name: first, last_name: last, grade: grade ? Number(grade) : null, eligibility: elig });
+  if (res.error) { alert("Could not add student: " + res.error.message); return; }
   closeModal(); await loadCaseload(); renderCaseload();
 }
-
 function openGoalModal() {
   openModal('<h3>Add goal</h3><div class="ctx">For ' + esc(curStudent.first_name) + ' ' + esc(curStudent.last_name) + '</div><div class="field"><label>Subject</label><select id="g_subj"><option>Reading Fluency</option><option>Reading Comprehension</option><option>Math Computation</option><option>Math Fluency</option><option>Writing</option></select></div><div class="row"><div class="field"><label>Target score</label><input id="g_target" type="number" placeholder="80"></div><div class="field"><label>Deadline</label><input id="g_deadline" type="date" value="' + today() + '"></div></div><div class="actions"><button class="btn" id="m_cancel">Cancel</button><button class="btn primary" id="m_save">Add goal</button></div>');
   document.getElementById("m_cancel").onclick = closeModal;
@@ -643,119 +518,104 @@ function openGoalModal() {
 async function saveGoal() {
   const subject = document.getElementById("g_subj").value; const target = document.getElementById("g_target").value.trim(); const deadline = document.getElementById("g_deadline").value;
   if (!target || !deadline) { alert("Target score and deadline are required."); return; }
-  const { error } = await sb.from("goals").insert({ student_id: curStudent.id, subject: subject, target_score: Number(target), deadline: deadline });
-  if (error) { alert("Could not add goal: " + error.message); return; }
+  const res = await sb.from("goals").insert({ student_id: curStudent.id, subject: subject, target_score: Number(target), deadline: deadline });
+  if (res.error) { alert("Could not add goal: " + res.error.message); return; }
   closeModal(); await loadProfile(curStudent.id);
 }
 async function deleteGoal(id) {
   if (!confirm("Delete this goal and its probe history?")) return;
   await sb.from("probe_results").delete().eq("goal_id", id);
-  const { error } = await sb.from("goals").delete().eq("id", id);
-  if (error) { alert(error.message); return; }
+  const res = await sb.from("goals").delete().eq("id", id);
+  if (res.error) { alert(res.error.message); return; }
   await loadProfile(curStudent.id);
 }
-
-function openLogModal() {
-  const def = curMandate ? Math.round(Number(curMandate.minutes_per_week) / (Number(curMandate.frequency) || 1)) : 30;
-  openModal('<h3>Log session</h3><div class="ctx">' + esc(curMandate.service_type) + '</div><div class="row"><div class="field"><label>Date</label><input id="l_date" type="date" value="' + today() + '"></div><div class="field"><label>Minutes</label><input id="l_min" type="number" value="' + def + '"></div></div><div class="field"><label>Note (optional)</label><input id="l_note" placeholder="e.g. worked on main idea"></div><div class="actions"><button class="btn" id="m_cancel">Cancel</button><button class="btn primary" id="m_save">Save</button></div>');
+function openLogModal(mandateId) {
+  const m = curMandates.find(function (x) { return x.id === mandateId; });
+  if (!m) { alert("Mandate not found."); return; }
+  const def = Math.round(Number(m.minutes_per_week) / (Number(m.frequency) || 1));
+  openModal('<h3>Log session</h3><div class="ctx">' + esc(m.service_type) + ' &middot; ' + esc(m.minutes_per_week) + ' min/wk</div><div class="row"><div class="field"><label>Date</label><input id="l_date" type="date" value="' + today() + '"></div><div class="field"><label>Minutes</label><input id="l_min" type="number" value="' + def + '"></div></div><div class="field"><label>Note (optional)</label><input id="l_note" placeholder="e.g. worked on main idea"></div><div class="actions"><button class="btn" id="m_cancel">Cancel</button><button class="btn primary" id="m_save">Save</button></div>');
   document.getElementById("m_cancel").onclick = closeModal;
-  document.getElementById("m_save").onclick = saveLog;
+  document.getElementById("m_save").onclick = function () { saveLog(mandateId); };
 }
-async function saveLog() {
+async function saveLog(mandateId) {
   const date = document.getElementById("l_date").value; const min = document.getElementById("l_min").value.trim(); const note = document.getElementById("l_note").value.trim();
   if (!date || !min) { alert("Date and minutes are required."); return; }
-  const { error } = await sb.from("service_logs").insert({ student_id: curStudent.id, log_date: date, minutes_delivered: Number(min), notes: note || null });
-  if (error) { alert("Save failed: " + error.message); return; }
+  const res = await sb.from("service_logs").insert({ student_id: curStudent.id, mandate_id: mandateId, log_date: date, minutes_delivered: Number(min), notes: note || null });
+  if (res.error) { alert("Save failed: " + res.error.message); return; }
   closeModal(); await loadProfile(curStudent.id);
 }
-async function saveMandate() {
+function openMandateModal() {
+  openModal('<h3>Add service mandate</h3><div class="ctx">For ' + esc(curStudent.first_name) + ' ' + esc(curStudent.last_name) + '</div><div class="field"><label>Service type</label><input id="mn_service" placeholder="Reading Intervention"></div><div class="row"><div class="field"><label>Min / week</label><input id="mn_min" type="number" value="30"></div><div class="field"><label>Days / week</label><input id="mn_freq" type="number" value="3"></div></div><div class="actions"><button class="btn" id="m_cancel">Cancel</button><button class="btn primary" id="m_save">Save mandate</button></div>');
+  document.getElementById("m_cancel").onclick = closeModal;
+  document.getElementById("m_save").onclick = saveNewMandate;
+}
+async function saveNewMandate() {
   const svc = document.getElementById("mn_service").value.trim(); const min = document.getElementById("mn_min").value.trim(); const freq = document.getElementById("mn_freq").value.trim();
   if (!svc || !min || !freq) { alert("Fill in service type, minutes, and days."); return; }
-  const { error } = await sb.from("mandates").insert({ student_id: curStudent.id, service_type: svc, minutes_per_week: Number(min), frequency: Number(freq) });
-  if (error) { alert("Save failed: " + error.message); return; }
+  const res = await sb.from("mandates").insert({ student_id: curStudent.id, service_type: svc, minutes_per_week: Number(min), frequency: Number(freq) });
+  if (res.error) { alert("Save failed: " + res.error.message); return; }
+  closeModal(); await loadProfile(curStudent.id);
+}
+async function deleteMandate(id) {
+  if (!confirm("Delete this mandate? Existing session logs will remain.")) return;
+  const res = await sb.from("mandates").delete().eq("id", id);
+  if (res.error) { alert(res.error.message); return; }
   await loadProfile(curStudent.id);
 }
-
 function exportRoster() { const blob = new Blob([JSON.stringify(students, null, 2)], { type: "application/json" }); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "cbmpilot-roster.json"; a.click(); URL.revokeObjectURL(url); }
-function importRoster() { const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".json"; inp.onchange = async (e) => { const f = e.target.files[0]; if (!f) return; const text = await f.text(); let arr; try { arr = JSON.parse(text); } catch (err) { alert("Invalid JSON file."); return; } if (!Array.isArray(arr)) { alert("File must be a list of students."); return; } const rows = arr.map(s => ({ teacher_id: session.user.id, first_name: s.first_name || "Student", last_name: s.last_name || "", grade: s.grade || null, eligibility: s.eligibility || null })); const { error } = await sb.from("students").insert(rows); if (error) { alert("Import failed: " + error.message); return; } await loadCaseload(); renderCaseload(); }; inp.click(); }
-
-async function bootstrapProfile() { const uid = session.user.id; const { data: existing } = await sb.from("profiles").select("id").eq("id", uid).maybeSingle(); if (!existing) { const meta = session.user.user_metadata || {}; const name = meta.full_name || meta.name || session.user.email || "Teacher"; await sb.from("profiles").insert({ id: uid, full_name: name, school: "Hopwood Middle School", role: "Special Education Teacher" }); } const { data } = await sb.from("profiles").select("*").eq("id", uid).maybeSingle(); profile = data; }
-async function loadCaseload() { const uid = session.user.id; const { data: studs } = await sb.from("students").select("*").eq("teacher_id", uid).order("last_name"); students = studs || []; const ids = students.map(s => s.id); goalMap = {}; mandateMap = {}; if (ids.length) { const { data: goals } = await sb.from("goals").select("*").in("student_id", ids).order("created_at"); for (const g of (goals || [])) { if (!goalMap[g.student_id]) goalMap[g.student_id] = g; } const { data: mands } = await sb.from("mandates").select("*").in("student_id", ids); for (const m of (mands || [])) { mandateMap[m.student_id] = m; } } }
+function importRoster() { const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".json"; inp.onchange = async function (e) { const f = e.target.files[0]; if (!f) return; const text = await f.text(); let arr; try { arr = JSON.parse(text); } catch (err) { alert("Invalid JSON file."); return; } if (!Array.isArray(arr)) { alert("File must be a list of students."); return; } const rows = arr.map(function (s) { return { teacher_id: session.user.id, first_name: s.first_name || "Student", last_name: s.last_name || "", grade: s.grade || null, eligibility: s.eligibility || null }; }); const res = await sb.from("students").insert(rows); if (res.error) { alert("Import failed: " + res.error.message); return; } await loadCaseload(); renderCaseload(); }; inp.click(); }
+async function bootstrapProfile() { const uid = session.user.id; const ex = await sb.from("profiles").select("id").eq("id", uid).maybeSingle(); if (!ex.data) { const meta = session.user.user_metadata || {}; const name = meta.full_name || meta.name || session.user.email || "Teacher"; await sb.from("profiles").insert({ id: uid, full_name: name, school: "Hopwood Middle School", role: "Special Education Teacher" }); } const d = await sb.from("profiles").select("*").eq("id", uid).maybeSingle(); profile = d.data; }
+async function loadCaseload() { const uid = session.user.id; const s = await sb.from("students").select("*").eq("teacher_id", uid).order("last_name"); students = s.data || []; const ids = students.map(function (x) { return x.id; }); goalMap = {}; mandateMap = {}; if (ids.length) { const g = await sb.from("goals").select("*").in("student_id", ids).order("created_at"); for (const gg of (g.data || [])) { if (!goalMap[gg.student_id]) goalMap[gg.student_id] = gg; } const m = await sb.from("mandates").select("*").in("student_id", ids); for (const mm of (m.data || [])) { mandateMap[mm.student_id] = mm; } } }
 async function loadProfile(id) {
-  const { data: s } = await sb.from("students").select("*").eq("id", id).maybeSingle();
-  if (!s) { location.hash = "#/"; return; }
-  curStudent = s;
-  const { data: goals } = await sb.from("goals").select("*").eq("student_id", id).order("created_at"); curGoals = goals || [];
-  const { data: mand } = await sb.from("mandates").select("*").eq("student_id", id).limit(1); curMandate = (mand && mand[0]) || null;
-  const { data: logs } = await sb.from("service_logs").select("*").eq("student_id", id).order("log_date", { ascending: false }); curLogs = logs || [];
-  const { data: res } = await sb.from("probe_results").select("*").eq("student_id", id).order("test_date", { ascending: false }); curResults = res || [];
+  const s = await sb.from("students").select("*").eq("id", id).maybeSingle();
+  if (!s.data) { location.hash = "#/"; return; }
+  curStudent = s.data;
+  const g = await sb.from("goals").select("*").eq("student_id", id).order("created_at"); curGoals = g.data || [];
+  const m = await sb.from("mandates").select("*").eq("student_id", id).order("created_at"); curMandates = m.data || [];
+  const l = await sb.from("service_logs").select("*").eq("student_id", id).order("log_date", { ascending: false }); curLogs = l.data || [];
+  const r = await sb.from("probe_results").select("*").eq("student_id", id).order("test_date", { ascending: false }); curResults = r.data || [];
   renderProfile();
 }
-
-function route() { 
-  const h = location.hash || "#/"; 
-  if (h.indexOf("#/probe/") === 0) { 
-    const goalId = h.slice("#/probe/".length);
-    const loadPromise = (!curStudent || !curGoals.find(g => g.id === goalId)) ? loadProfile(curStudent ? curStudent.id : null) : Promise.resolve();
-    loadPromise.then(() => {
-      const g = curGoals.find(x => x.id === goalId);
-      if (g && g.subject && g.subject.includes("Math")) {
-        renderMathProbeScreen(goalId);
-      } else {
-        renderProbeScreen(goalId);
-      }
+function route() {
+  const h = location.hash || "#/";
+  if (h.indexOf("#/probe/") === 0) {
+    const goalId = h.slice(8);
+    const need = (!curStudent || !curGoals.find(function (g) { return g.id === goalId; }));
+    const p = need ? loadProfile(curStudent ? curStudent.id : null) : Promise.resolve();
+    p.then(function () {
+      const g = curGoals.find(function (x) { return x.id === goalId; });
+      if (g && g.subject && g.subject.indexOf("Math") === 0) { renderMathProbeScreen(goalId); } else { renderProbeScreen(goalId); }
     });
-  } else if (h.indexOf("#/student/") === 0) { 
-    loadProfile(h.slice("#/student/".length)); 
-  } else { 
-    loadCaseload().then(renderCaseload); 
-  } 
+  } else if (h.indexOf("#/student/") === 0) {
+    loadProfile(h.slice(10));
+  } else {
+    loadCaseload().then(renderCaseload);
+  }
 }
-
 function signIn() { const email = document.getElementById("f_email").value.trim(); if (!email) { alert("Type your email first."); return; } sb.auth.signInWithOtp({ email: email, options: { shouldCreateUser: true, emailRedirectTo: "https://www.cbmpilot.org" } }).then(function (res) { if (res.error) alert(res.error.message); else alert("Check your inbox - click the link to sign in."); }); }
 function signOut() { sb.auth.signOut(); }
-
 async function boot() {
   try {
-    const { data, error } = await sb.auth.getSession();
-    if (error) {
-      console.error("Session error:", error);
-      renderSignIn();
-      return;
-    }
-    session = data.session;
-    
-    // Clean up the hash after magic link login
-    if (location.hash.indexOf("#access_token=") === 0 || location.hash.indexOf("#error=") === 0) {
-      history.replaceState(null, "", location.pathname);
-    }
-    
+    const res = await sb.auth.getSession();
+    session = res.data.session;
+    if (location.hash.indexOf("#access_token=") === 0 || location.hash.indexOf("#error=") === 0) { history.replaceState(null, "", location.pathname); }
     if (session) {
       await bootstrapProfile();
-      // Force route to caseload after login
-      location.hash = "#/";
+      if (!location.hash || location.hash === "#") { location.hash = "#/"; }
+      route();
     } else {
       renderSignIn();
     }
-    
-    sb.auth.onAuthStateChange(async (event, s) => {
+    sb.auth.onAuthStateChange(function (event, s) {
       session = s;
-      if (s) {
-        await bootstrapProfile();
-        if (location.hash === "#/" || location.hash === "" || location.hash.indexOf("#access_token=") === 0) {
-          location.hash = "#/";
-        } else {
-          route();
-        }
-      } else {
-        renderSignIn();
-      }
+      if (s) { bootstrapProfile().then(function () { route(); }); } else { renderSignIn(); }
     });
   } catch (err) {
-    console.error("Boot error:", err);
     renderSignIn();
   }
 }
+window.addEventListener("hashchange", route);
+boot();
 </script>
 </body>
 </html>
