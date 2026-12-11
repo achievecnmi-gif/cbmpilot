@@ -49,7 +49,7 @@ function renderProfile() {
       const pct = goalPct(g); const units = g.units ? esc(g.units) : unitsFor(g.subject);
       const lastRes = curResults.filter(function (r) { return r.goal_id === g.id; }).sort(function (a, b) { return a.test_date < b.test_date ? 1 : -1; })[0];
       const isMath = g.subject && g.subject.indexOf("Math") === 0;
-      const btnLabel = isMath ? "Create Math Probe" : "Create Probe";
+      const btnLabel = "Create Probe";
       let lastSkill = "";
       if (isMath && lastRes && lastRes.notes && lastRes.notes.indexOf("Math Skill: ") === 0) { const key = lastRes.notes.split(" | ")[0].replace("Math Skill: ", ""); lastSkill = ' &middot; Last skill: ' + esc(skillLabel(key)); }
       goalsHtml += '<div class="goalcard"><div style="flex:1"><div class="gtitle">' + esc(g.subject) + '</div><div class="gmeta">Target ' + esc(g.target_score) + ' ' + units + (g.baseline != null ? ' (from ' + esc(g.baseline) + ')' : '') + ' &middot; Current ' + (g.current_score == null ? "-" : esc(g.current_score) + ' ' + units) + ' &middot; Due ' + esc(g.deadline) + (lastRes ? ' &middot; Last test ' + esc(lastRes.test_date) + lastSkill : '') + '</div></div><div style="display:flex;gap:8px;align-items:center">' + ring(pct) + '<button class="btn sm orange" data-probe="' + g.id + '">' + btnLabel + '</button><button class="btn sm" data-delgoal="' + g.id + '">Delete</button></div></div>';
