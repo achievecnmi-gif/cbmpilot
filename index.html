@@ -469,9 +469,11 @@ function renderMathUI(g) {
   const startBtnClass = mathState.isRunning ? "start-btn running" : "start-btn";
   const showMarkStop = mathState.gradingEnabled && mathState.stopIndex < 0 ? '<button class="start-btn mode-stop" id="btnMarkStop">Mark Last Problem</button>' : '';
 
-  let instructionText = "Teacher view: Answers shown in green. Click problems student got WRONG (turn red).";
-  if (mathState.stopIndex >= 0) instructionText = "Stop marked at Problem " + (mathState.stopIndex + 1) + ". Click any problems student got wrong.";
-  else if (mathState.timeLeft === 0 && mathState.stopIndex < 0) instructionText = "Timer stopped. Click 'Mark Last Problem' then click the last problem student attempted.";
+  let instructionText = "Teacher view: Answers shown in green. Start the timer — grading unlocks when time expires.";
+if (mathState.gradingEnabled) {
+  if (mathState.stopIndex >= 0) instructionText = "Stop marked at Problem " + (mathState.stopIndex + 1) + ". Click problems student got wrong.";
+  else instructionText = "Timer stopped. Click 'Mark Last Problem' then click the last problem student attempted.";
+}
 
   app.innerHTML = '<div class="probe-shell no-print">' +
     '<div class="probe-header">' +
