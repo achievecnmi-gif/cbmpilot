@@ -532,15 +532,19 @@ function toggleMathTimer() {
     btn.textContent = "Pause Timer";
     btn.classList.add("running");
     if (document.getElementById("btnMarkStop")) document.getElementById("btnMarkStop").style.display = "none";
+    mathState.endTime = Date.now() + (mathState.timeLeft * 1000);
     mathState.timerId = setInterval(() => {
-      mathState.timeLeft--;
+      mathState.timeLeft = Math.max(0, Math.ceil((mathState.endTime - Date.now()) / 1000));
       updateMathTimerDisplay();
       if (mathState.timeLeft <= 0) {
-  clearInterval(mathState.timerId);
-  mathState.isRunning = false;
-  mathState.gradingEnabled = true;
-  btn.style.display = "none";
-  renderMathUI(curGoals.find(x => x.id === mathState.goalId));
+        clearInterval(mathState.timerId);
+        mathState.isRunning = false;
+        mathState.gradingEnabled = true;
+        btn.style.display = "none";
+        renderMathUI(curGoals.find(x => x.id === mathState.goalId));
+      }
+    }, 200);
+  }
 }
     }, 1000);
   }
