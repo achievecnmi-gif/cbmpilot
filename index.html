@@ -118,14 +118,17 @@
 
   /* MATH GRID STYLES */
   .math-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px; max-width: 800px; margin: 0 auto; }
-  .math-problem { background: #fff; border: 2px solid #e6ddc9; border-radius: 12px; padding: 20px 10px; text-align: center; font-size: 28px; font-weight: 700; font-family: "Courier New", monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 140px; }
+  .math-problem { background: #fff; border: 2px solid #e6ddc9; border-radius: 12px; padding: 20px 10px; text-align: center; font-size: 28px; font-weight: 700; font-family: "Courier New", monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 140px; cursor: pointer; position: relative; transition: all 0.15s; }
+  .math-problem:hover { background: #f1ece1; }
   .math-problem .prob-num { font-size: 12px; color: #8a8272; font-weight: 600; margin-bottom: 10px; align-self: flex-start; }
   .math-problem .prob-text { line-height: 1.4; }
+  .math-problem .answer { font-size: 11px; color: #1c7a5a; margin-top: 8px; font-weight: 600; }
+  .math-problem.error { background: #fde8e8; border-color: #d9534f; }
+  .math-problem.error .answer { color: #d9534f; text-decoration: line-through; }
+  .math-problem.stop-mark { border: 3px solid #2f6fb0; background: #e8f0fa; }
+  .math-problem.stop-mark::after { content: "← STOP"; position: absolute; top: 8px; right: 8px; font-size: 10px; color: #2f6fb0; font-weight: 700; }
   
-  .grade-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; max-width: 600px; margin: 0 auto; }
-  .grade-btn { padding: 20px; border-radius: 10px; border: 2px solid #d8cfba; background: #faf6ee; font-size: 20px; font-weight: 700; cursor: pointer; text-align: center; }
-  .grade-btn:hover { background: #f1ece1; }
-  .grade-btn.wrong { background: #fde8e8; color: #d9534f; border-color: #d9534f; text-decoration: line-through; }
+  .math-instruction { text-align: center; font-size: 14px; color: #7a7365; margin-bottom: 20px; padding: 10px; background: #fbf0d8; border-radius: 8px; }
 
   /* PRINT STYLES */
   @media print {
@@ -167,7 +170,7 @@ let curLogs = [];
 let curResults = [];
 
 let probeState = { goalId: null, words: [], errors: new Set(), timeLeft: 60, timerId: null, isRunning: false, totalWords: 0, stopIndex: -1, mode: 'error' };
-let mathState = { goalId: null, skill: '', problems: [], errors: new Set(), timeLeft: 120, timerId: null, isRunning: false, phase: 'print' };
+let mathState = { goalId: null, skill: 'single_add', problems: [], errors: new Set(), timeLeft: 120, timerId: null, isRunning: false, stopIndex: -1, mode: 'error' };
 
 const app = document.getElementById("app");
 const overlay = document.getElementById("overlay");
@@ -413,20 +416,22 @@ async function saveProbeData(goalId) {
 function generateMathProblems(skill) {
   let problems = [];
   for (let i = 0; i < 25; i++) {
-    let n1 = 0, n2 = 0;
-    if (skill === 'single_add') { n1 = Math.floor(Math.random() * 9) + 1; n2 = Math.floor(Math.random() * 9) + 1; }
-    else if (skill === 'single_sub') { n1 = Math.floor(Math.random() * 8) + 2; n2 = Math.floor(Math.random() * (n1 - 1)) + 1; }
-    else if (skill === 'double_add') { n1 = Math.floor(Math.random() * 90) + 10; n2 = Math.floor(Math.random() * 90) + 10; }
-    else if (skill === 'double_sub') { n1 = Math.floor(Math.random() * 80) + 20; n2 = Math.floor(Math.random() * (n1 - 10)) + 10; }
+    let n1 = 0, n2 = 0, answer = 0;
+    if (skill === 'single_add') { n1 = Math.floor(Math.random() * 9) + 1; n2 = Math.floor(Math.random() * 9) + 1; answer = n1 + n2; }
+    else if (skill === 'single_sub') { n1 = Math.floor(Math.random() * 8) + 2; n2 = Math.floor(Math.random() * (n1 - 1)) + 1; answer = n1 - n2; }
+    else if (skill === 'double_add') { n1 = Math.floor(Math.random() * 90) + 10; n2 = Math.floor(Math.random() * 90) + 10; answer = n1 + n2; }
+    else if (skill === 'double_sub') { n1 = Math.floor(Math.random() * 80) + 20; n2 = Math.floor(Math.random() * (n1 - 10)) + 10; answer = n1 - n2; }
     else if (skill === 'double_add_regroup') {
       n1 = Math.floor(Math.random() * 80) + 10; n2 = Math.floor(Math.random() * 90) + 10;
       while ((n1 % 10) + (n2 % 10) < 10) { n2 = Math.floor(Math.random() * 90) + 10; }
+      answer = n1 + n2;
     }
     else if (skill === 'double_sub_regroup') {
       n1 = Math.floor(Math.random() * 80) + 20; n2 = Math.floor(Math.random() * 90) + 10;
       while (n1 <= n2 || (n1 % 10) >= (n2 % 10)) { n1 = Math.floor(Math.random() * 80) + 20; n2 = Math.floor(Math.random() * 90) + 10; }
+      answer = n1 - n2;
     }
-    problems.push({ id: i, n1: n1, n2: n2, op: skill.includes('sub') ? '-' : '+' });
+    problems.push({ id: i, n1: n1, n2: n2, op: skill.includes('sub') ? '-' : '+', answer: answer });
   }
   return problems;
 }
@@ -436,41 +441,37 @@ function renderMathProbeScreen(goalId) {
   if (!g) { location.hash = "#/student/" + curStudent.id; return; }
 
   mathState.goalId = goalId;
-  mathState.phase = 'print';
   mathState.errors = new Set();
   mathState.timeLeft = 120;
   mathState.isRunning = false;
+  mathState.stopIndex = -1;
+  mathState.mode = 'error';
   if (mathState.timerId) clearInterval(mathState.timerId);
 
-  // Default to first math skill if not set
-  if (!mathState.skill) mathState.skill = 'single_add';
   mathState.problems = generateMathProblems(mathState.skill);
-
   renderMathUI(g);
 }
 
 function renderMathUI(g) {
-  let bodyHtml = "";
-  if (mathState.phase === 'print') {
-    let gridHtml = "";
-    for (let i = 0; i < mathState.problems.length; i++) {
-      const p = mathState.problems[i];
-      gridHtml += '<div class="math-problem"><div class="prob-num">Problem ' + (i + 1) + '</div><div class="prob-text">' + p.n1 + '<br>' + p.op + ' ' + p.n2 + '<br>____</div></div>';
-    }
-    bodyHtml = '<div class="math-grid">' + gridHtml + '</div>';
-  } else {
-    let gradeHtml = "";
-    for (let i = 0; i < 25; i++) {
-      const isWrong = mathState.errors.has(i);
-      gradeHtml += '<div class="grade-btn ' + (isWrong ? 'wrong' : '') + '" data-idx="' + i + '">' + (i + 1) + '</div>';
-    }
-    bodyHtml = '<div style="text-align:center;margin-bottom:20px;font-size:16px;color:#7a7365">Click the problems the student got wrong:</div><div class="grade-grid">' + gradeHtml + '</div>';
+  let gridHtml = "";
+  for (let i = 0; i < mathState.problems.length; i++) {
+    const p = mathState.problems[i];
+    const isWrong = mathState.errors.has(i);
+    const isStop = mathState.stopIndex === i;
+    let classes = 'math-problem';
+    if (isWrong) classes += ' error';
+    if (isStop) classes += ' stop-mark';
+    gridHtml += '<div class="' + classes + '" data-idx="' + i + '"><div class="prob-num">Problem ' + (i + 1) + '</div><div class="prob-text">' + p.n1 + '<br>' + p.op + ' ' + p.n2 + '<br>____</div><div class="answer">=' + p.answer + '</div></div>';
   }
 
   const timerStr = "02:00";
-  const startBtnText = mathState.isRunning ? "Pause Timer" : (mathState.phase === 'print' ? "Start 2-Minute Timer" : "Start Grading");
+  const startBtnText = mathState.isRunning ? "Pause Timer" : "Start 2-Minute Timer";
   const startBtnClass = mathState.isRunning ? "start-btn running" : "start-btn";
-  const showGradeBtn = mathState.phase === 'print' && !mathState.isRunning ? '<button class="btn primary" id="btnStartGrade" style="margin-left:10px">Skip to Grading</button>' : '';
+  const showMarkStop = !mathState.isRunning && mathState.timeLeft === 0 ? '<button class="start-btn mode-stop" id="btnMarkStop">Mark Last Problem</button>' : '';
+
+  let instructionText = "Teacher view: Answers shown in green. Click problems student got WRONG (turn red).";
+  if (mathState.stopIndex >= 0) instructionText = "Stop marked at Problem " + (mathState.stopIndex + 1) + ". Click any problems student got wrong.";
+  else if (mathState.timeLeft === 0 && mathState.stopIndex < 0) instructionText = "Timer stopped. Click 'Mark Last Problem' then click the last problem student attempted.";
 
   app.innerHTML = '<div class="probe-shell no-print">' +
     '<div class="probe-header">' +
@@ -481,12 +482,12 @@ function renderMathUI(g) {
         '<div class="timer-display" id="timer-display">' + timerStr + '</div>' +
       '</div>' +
     '</div>' +
-    '<div class="probe-body">' + bodyHtml + '</div>' +
+    '<div class="probe-body"><div class="math-instruction">' + instructionText + '</div><div class="math-grid">' + gridHtml + '</div></div>' +
     '<div class="probe-footer">' +
-      (mathState.phase === 'print' ? '<button class="btn" id="btnPrint">Print Student Copy</button>' : '<div></div>') +
+      '<button class="btn" id="btnPrint">Print Student Copy</button>' +
       '<div style="display:flex;gap:10px">' +
         '<button class="' + startBtnClass + '" id="btnStart">' + startBtnText + '</button>' +
-        showGradeBtn +
+        showMarkStop +
         '<button class="btn primary" id="btnSaveFinish">Save &amp; Finish</button>' +
       '</div>' +
     '</div>' +
@@ -496,19 +497,25 @@ function renderMathUI(g) {
   '</div><p style="margin-top:40px;font-size:14px">Student Name: _______________________ Date: ____________ Score: _______ / 25</p></div>';
 
   document.getElementById("backToProfile").onclick = () => { location.hash = "#/student/" + curStudent.id; };
-  document.getElementById("btnStart").onclick = mathState.phase === 'print' ? toggleMathTimer : startMathGrading;
+  document.getElementById("btnStart").onclick = toggleMathTimer;
   document.getElementById("btnSaveFinish").onclick = () => saveMathProbe(goalId);
-  if (mathState.phase === 'print') document.getElementById("btnPrint").onclick = () => window.print();
+  document.getElementById("btnPrint").onclick = () => window.print();
   
-  const gradeBtn = document.getElementById("btnStartGrade");
-  if (gradeBtn) gradeBtn.onclick = () => { mathState.phase = 'grade'; renderMathUI(g); };
+  const markStopBtn = document.getElementById("btnMarkStop");
+  if (markStopBtn) markStopBtn.onclick = enableMathStopMode;
 
-  if (mathState.phase === 'grade') {
-    for (const b of document.querySelectorAll(".grade-btn")) {
-      b.onclick = () => toggleMathError(parseInt(b.dataset.idx), g);
-    }
+  for (const prob of document.querySelectorAll(".math-problem")) {
+    prob.onclick = () => handleMathClick(parseInt(prob.dataset.idx), g);
   }
   updateMathStats();
+}
+
+function enableMathStopMode() {
+  mathState.mode = 'stop';
+  const btn = document.getElementById("btnMarkStop");
+  btn.textContent = "Click the last problem student attempted...";
+  btn.style.opacity = "0.7";
+  document.body.style.cursor = "crosshair";
 }
 
 function toggleMathTimer() {
@@ -522,13 +529,14 @@ function toggleMathTimer() {
     mathState.isRunning = true;
     btn.textContent = "Pause Timer";
     btn.classList.add("running");
+    if (document.getElementById("btnMarkStop")) document.getElementById("btnMarkStop").style.display = "none";
     mathState.timerId = setInterval(() => {
       mathState.timeLeft--;
       updateMathTimerDisplay();
       if (mathState.timeLeft <= 0) {
         clearInterval(mathState.timerId);
         mathState.isRunning = false;
-        mathState.phase = 'grade';
+        btn.style.display = "none";
         renderMathUI(curGoals.find(x => x.id === mathState.goalId));
       }
     }, 1000);
@@ -544,36 +552,43 @@ function updateMathTimerDisplay() {
   else el.classList.remove("urgent");
 }
 
-function startMathGrading() {
-  if (mathState.timerId) clearInterval(mathState.timerId);
-  mathState.isRunning = false;
-  mathState.phase = 'grade';
-  renderMathUI(curGoals.find(x => x.id === mathState.goalId));
-}
-
-function toggleMathError(idx, g) {
-  if (mathState.errors.has(idx)) mathState.errors.delete(idx);
-  else mathState.errors.add(idx);
-  renderMathUI(g);
+function handleMathClick(idx, g) {
+  if (mathState.mode === 'stop') {
+    mathState.stopIndex = idx;
+    mathState.mode = 'error';
+    document.getElementById("btnMarkStop").textContent = "Marked!";
+    document.body.style.cursor = "default";
+    renderMathUI(g);
+  } else {
+    if (mathState.errors.has(idx)) mathState.errors.delete(idx);
+    else mathState.errors.add(idx);
+    renderMathUI(g);
+  }
 }
 
 function updateMathStats() {
-  const err = mathState.errors.size;
-  const correct = 25 - err;
+  let problemsAttempted = 25;
+  if (mathState.stopIndex >= 0) problemsAttempted = mathState.stopIndex + 1;
+  let errorsInRange = 0;
+  mathState.errors.forEach(errIdx => { if (errIdx < problemsAttempted) errorsInRange++; });
+  const correct = problemsAttempted - errorsInRange;
   const wcEl = document.getElementById("stat-correct");
   const errEl = document.getElementById("stat-err");
   if (wcEl) wcEl.textContent = correct;
-  if (errEl) errEl.textContent = err;
+  if (errEl) errEl.textContent = errorsInRange;
 }
 
 async function saveMathProbe(goalId) {
   if (mathState.timerId) clearInterval(mathState.timerId);
-  const err = mathState.errors.size;
-  const score = 25 - err;
-  const { error } = await sb.from("probe_results").insert({ student_id: curStudent.id, goal_id: goalId, test_date: today(), score: score, notes: "Math Skill: " + mathState.skill + " | Correct: " + score + " | Errors: " + err });
+  let problemsAttempted = 25;
+  if (mathState.stopIndex >= 0) problemsAttempted = mathState.stopIndex + 1;
+  let errorsInRange = 0;
+  mathState.errors.forEach(errIdx => { if (errIdx < problemsAttempted) errorsInRange++; });
+  const score = problemsAttempted - errorsInRange;
+  const { error } = await sb.from("probe_results").insert({ student_id: curStudent.id, goal_id: goalId, test_date: today(), score: score, notes: "Math Skill: " + mathState.skill + " | Correct: " + score + " | Errors: " + errorsInRange + " | Stopped at problem: " + (mathState.stopIndex + 1) });
   if (error) { alert("Save failed: " + error.message); return; }
   await sb.from("goals").update({ current_score: score }).eq("id", goalId);
-  alert("Math Probe saved! Score: " + score + " / 25");
+  alert("Math Probe saved! Score: " + score + " / " + problemsAttempted);
   location.hash = "#/student/" + curStudent.id;
 }
 
