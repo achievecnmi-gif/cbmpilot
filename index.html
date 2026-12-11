@@ -116,8 +116,18 @@
   .start-btn.running { background: #d9534f; }
   .start-btn.mode-stop { background: #2f6fb0; }
 
+  /* MATH GRID STYLES */
+  .math-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px; max-width: 800px; margin: 0 auto; }
+  .math-problem { background: #fff; border: 2px solid #e6ddc9; border-radius: 12px; padding: 20px 10px; text-align: center; font-size: 28px; font-weight: 700; font-family: "Courier New", monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 140px; }
+  .math-problem .prob-num { font-size: 12px; color: #8a8272; font-weight: 600; margin-bottom: 10px; align-self: flex-start; }
+  .math-problem .prob-text { line-height: 1.4; }
+  
+  .grade-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; max-width: 600px; margin: 0 auto; }
+  .grade-btn { padding: 20px; border-radius: 10px; border: 2px solid #d8cfba; background: #faf6ee; font-size: 20px; font-weight: 700; cursor: pointer; text-align: center; }
+  .grade-btn:hover { background: #f1ece1; }
+  .grade-btn.wrong { background: #fde8e8; color: #d9534f; border-color: #d9534f; text-decoration: line-through; }
+
   /* PRINT STYLES */
-    /* PRINT STYLES */
   @media print {
     body * { visibility: hidden; }
     .print-area, .print-area * { visibility: visible; display: block !important; }
@@ -126,7 +136,10 @@
   }
   .print-area { display: none; }
   .print-area p { font-size: 24px !important; line-height: 2.5 !important; font-family: "Times New Roman", serif; color: #000; }
-  .print-area h1 { font-size: 32px !important; margin-bottom: 30px !important; }
+  .print-area h1 { font-size: 32px !important; margin-bottom: 30px !important; text-align: center; }
+  
+  .print-math-grid { display: grid !important; grid-template-columns: repeat(4, 1fr) !important; gap: 30px !important; margin-top: 40px; }
+  .print-math-problem { font-size: 22px !important; font-family: "Courier New", monospace !important; font-weight: bold !important; text-align: center !important; border: 1px solid #ccc !important; padding: 15px !important; border-radius: 8px !important; }
 </style>
 </head>
 <body>
@@ -153,17 +166,8 @@ let curMandate = null;
 let curLogs = [];
 let curResults = [];
 
-let probeState = {
-  goalId: null,
-  words: [],
-  errors: new Set(),
-  timeLeft: 60,
-  timerId: null,
-  isRunning: false,
-  totalWords: 0,
-  stopIndex: -1,
-  mode: 'error' // 'error' or 'stop'
-};
+let probeState = { goalId: null, words: [], errors: new Set(), timeLeft: 60, timerId: null, isRunning: false, totalWords: 0, stopIndex: -1, mode: 'error' };
+let mathState = { goalId: null, skill: '', problems: [], errors: new Set(), timeLeft: 120, timerId: null, isRunning: false, phase: 'print' };
 
 const app = document.getElementById("app");
 const overlay = document.getElementById("overlay");
@@ -231,7 +235,9 @@ function renderProfile() {
     for (const g of curGoals) {
       const target = Number(g.target_score) || 0; const cur = Number(g.current_score) || 0; const pct = target > 0 ? (cur / target) * 100 : 0;
       const lastRes = curResults.filter(r => r.goal_id === g.id).sort((a, b) => (a.test_date < b.test_date ? 1 : -1))[0];
-      goalsHtml += '<div class="goalcard"><div style="flex:1"><div class="gtitle">' + esc(g.subject) + '</div><div class="gmeta">Target ' + esc(g.target_score) + ' &middot; Current ' + (g.current_score == null ? "-" : esc(g.current_score)) + ' &middot; Due ' + esc(g.deadline) + (lastRes ? ' &middot; Last test ' + esc(lastRes.test_date) : '') + '</div></div><div style="display:flex;gap:8px;align-items:center">' + ring(pct) + '<button class="btn sm orange" data-probe="' + g.id + '">Create Probe</button><button class="btn sm" data-delgoal="' + g.id + '">Delete</button></div></div>';
+      const isMath = g.subject && g.subject.includes("Math");
+      const btnLabel = isMath ? "Create Math Probe" : "Create Probe";
+      goalsHtml += '<div class="goalcard"><div style="flex:1"><div class="gtitle">' + esc(g.subject) + '</div><div class="gmeta">Target ' + esc(g.target_score) + ' &middot; Current ' + (g.current_score == null ? "-" : esc(g.current_score)) + ' &middot; Due ' + esc(g.deadline) + (lastRes ? ' &middot; Last test ' + esc(lastRes.test_date) : '') + '</div></div><div style="display:flex;gap:8px;align-items:center">' + ring(pct) + '<button class="btn sm orange" data-probe="' + g.id + '">' + btnLabel + '</button><button class="btn sm" data-delgoal="' + g.id + '">Delete</button></div></div>';
     }
   }
 
@@ -255,7 +261,7 @@ function renderProfile() {
   const ls = document.getElementById("logSession"); if (ls) ls.onclick = openLogModal;
 }
 
-// --- PROBE ACTION SCREEN ---
+// --- READING PROBE SCREEN ---
 function renderProbeScreen(goalId) {
   const g = curGoals.find(x => x.id === goalId);
   if (!g) { location.hash = "#/student/" + curStudent.id; return; }
@@ -295,7 +301,7 @@ function renderProbeScreen(goalId) {
       '</div>' +
     '</div>' +
   '</div>' +
-  '<div class="print-area"><h1 style="text-align:center;margin-bottom:20px">Reading Fluency Probe</h1><p style="font-size:16px;line-height:2;font-family:Georgia,serif">' + esc(PLACEHOLDER_PASSAGE) + '</p><p style="margin-top:40px;font-size:14px">Student Name: _______________________ Date: ____________</p></div>';
+  '<div class="print-area"><h1>Reading Fluency Probe</h1><p>' + esc(PLACEHOLDER_PASSAGE) + '</p><p style="margin-top:40px;font-size:14px">Student Name: _______________________ Date: ____________</p></div>';
 
   document.getElementById("backToProfile").onclick = () => { location.hash = "#/student/" + curStudent.id; };
   document.getElementById("btnStart").onclick = toggleTimer;
@@ -328,15 +334,15 @@ function toggleTimer() {
     probeState.isRunning = true;
     btn.textContent = "Pause Timer";
     btn.classList.add("running");
-    document.getElementById("btnMarkStop").style.display = "none"; // Hide stop button while running
+    document.getElementById("btnMarkStop").style.display = "none";
     probeState.timerId = setInterval(() => {
       probeState.timeLeft--;
       updateTimerDisplay();
       if (probeState.timeLeft <= 0) {
         clearInterval(probeState.timerId);
         probeState.isRunning = false;
-        btn.style.display = "none"; // Hide start button
-        document.getElementById("btnMarkStop").style.display = "block"; // Show stop button
+        btn.style.display = "none";
+        document.getElementById("btnMarkStop").style.display = "block";
         document.getElementById("btnMarkStop").textContent = "Mark Last Word Read";
         document.getElementById("btnMarkStop").style.opacity = "1";
       }
@@ -355,22 +361,15 @@ function updateTimerDisplay() {
 
 function handleWordClick(idx) {
   const wordEl = document.querySelector('.word-btn[data-idx="' + idx + '"]');
-  
   if (probeState.mode === 'stop') {
-    // Mark as stop point
     probeState.stopIndex = idx;
-    // Remove stop mark from others
     document.querySelectorAll('.word-btn.stop-mark').forEach(el => el.classList.remove('stop-mark'));
-    // Add to this one
     wordEl.classList.add('stop-mark');
-    
-    // Reset mode
     probeState.mode = 'error';
     document.getElementById("btnMarkStop").textContent = "Marked!";
     document.body.style.cursor = "default";
     updateProbeStats();
   } else {
-    // Normal error toggling
     if (probeState.errors.has(idx)) {
       probeState.errors.delete(idx);
       wordEl.classList.remove("error");
@@ -384,26 +383,13 @@ function handleWordClick(idx) {
 
 function updateProbeStats() {
   let wordsAttempted = probeState.totalWords;
-  if (probeState.stopIndex >= 0) {
-    wordsAttempted = probeState.stopIndex + 1;
-  }
-
-  // Count errors only within the attempted range
+  if (probeState.stopIndex >= 0) wordsAttempted = probeState.stopIndex + 1;
   let errorsInRange = 0;
-  probeState.errors.forEach(errIdx => {
-    if (errIdx < wordsAttempted) errorsInRange++;
-  });
-
+  probeState.errors.forEach(errIdx => { if (errIdx < wordsAttempted) errorsInRange++; });
   const wc = wordsAttempted - errorsInRange;
   const elapsed = 60 - probeState.timeLeft;
   let wcpm = 0;
-  
-  if (elapsed > 0) { 
-    wcpm = Math.round((wc / elapsed) * 60); 
-  } else if (probeState.timeLeft === 0) { 
-    wcpm = wc; 
-  }
-  
+  if (elapsed > 0) { wcpm = Math.round((wc / elapsed) * 60); } else if (probeState.timeLeft === 0) { wcpm = wc; }
   document.getElementById("stat-wc").textContent = wc;
   document.getElementById("stat-err").textContent = errorsInRange;
   document.getElementById("stat-wcpm").textContent = wcpm;
@@ -411,25 +397,183 @@ function updateProbeStats() {
 
 async function saveProbeData(goalId) {
   if (probeState.timerId) clearInterval(probeState.timerId);
-  
   let wordsAttempted = probeState.totalWords;
   if (probeState.stopIndex >= 0) wordsAttempted = probeState.stopIndex + 1;
-  
   let errorsInRange = 0;
   probeState.errors.forEach(errIdx => { if (errIdx < wordsAttempted) errorsInRange++; });
-  
   const score = wordsAttempted - errorsInRange; 
-  
-  const { error } = await sb.from("probe_results").insert({ 
-    student_id: curStudent.id, 
-    goal_id: goalId, 
-    test_date: today(), 
-    score: score, 
-    notes: "WCPM: " + score + " | Errors: " + errorsInRange + " | Stopped at word: " + (probeState.stopIndex + 1)
-  });
+  const { error } = await sb.from("probe_results").insert({ student_id: curStudent.id, goal_id: goalId, test_date: today(), score: score, notes: "WCPM: " + score + " | Errors: " + errorsInRange + " | Stopped at word: " + (probeState.stopIndex + 1) });
   if (error) { alert("Save failed: " + error.message); return; }
   await sb.from("goals").update({ current_score: score }).eq("id", goalId);
   alert("Probe saved! Score: " + score + " WCPM");
+  location.hash = "#/student/" + curStudent.id;
+}
+
+// --- MATH PROBE SCREEN ---
+function generateMathProblems(skill) {
+  let problems = [];
+  for (let i = 0; i < 25; i++) {
+    let n1 = 0, n2 = 0;
+    if (skill === 'single_add') { n1 = Math.floor(Math.random() * 9) + 1; n2 = Math.floor(Math.random() * 9) + 1; }
+    else if (skill === 'single_sub') { n1 = Math.floor(Math.random() * 8) + 2; n2 = Math.floor(Math.random() * (n1 - 1)) + 1; }
+    else if (skill === 'double_add') { n1 = Math.floor(Math.random() * 90) + 10; n2 = Math.floor(Math.random() * 90) + 10; }
+    else if (skill === 'double_sub') { n1 = Math.floor(Math.random() * 80) + 20; n2 = Math.floor(Math.random() * (n1 - 10)) + 10; }
+    else if (skill === 'double_add_regroup') {
+      n1 = Math.floor(Math.random() * 80) + 10; n2 = Math.floor(Math.random() * 90) + 10;
+      while ((n1 % 10) + (n2 % 10) < 10) { n2 = Math.floor(Math.random() * 90) + 10; }
+    }
+    else if (skill === 'double_sub_regroup') {
+      n1 = Math.floor(Math.random() * 80) + 20; n2 = Math.floor(Math.random() * 90) + 10;
+      while (n1 <= n2 || (n1 % 10) >= (n2 % 10)) { n1 = Math.floor(Math.random() * 80) + 20; n2 = Math.floor(Math.random() * 90) + 10; }
+    }
+    problems.push({ id: i, n1: n1, n2: n2, op: skill.includes('sub') ? '-' : '+' });
+  }
+  return problems;
+}
+
+function renderMathProbeScreen(goalId) {
+  const g = curGoals.find(x => x.id === goalId);
+  if (!g) { location.hash = "#/student/" + curStudent.id; return; }
+
+  mathState.goalId = goalId;
+  mathState.phase = 'print';
+  mathState.errors = new Set();
+  mathState.timeLeft = 120;
+  mathState.isRunning = false;
+  if (mathState.timerId) clearInterval(mathState.timerId);
+
+  // Default to first math skill if not set
+  if (!mathState.skill) mathState.skill = 'single_add';
+  mathState.problems = generateMathProblems(mathState.skill);
+
+  renderMathUI(g);
+}
+
+function renderMathUI(g) {
+  let bodyHtml = "";
+  if (mathState.phase === 'print') {
+    let gridHtml = "";
+    for (let i = 0; i < mathState.problems.length; i++) {
+      const p = mathState.problems[i];
+      gridHtml += '<div class="math-problem"><div class="prob-num">Problem ' + (i + 1) + '</div><div class="prob-text">' + p.n1 + '<br>' + p.op + ' ' + p.n2 + '<br>____</div></div>';
+    }
+    bodyHtml = '<div class="math-grid">' + gridHtml + '</div>';
+  } else {
+    let gradeHtml = "";
+    for (let i = 0; i < 25; i++) {
+      const isWrong = mathState.errors.has(i);
+      gradeHtml += '<div class="grade-btn ' + (isWrong ? 'wrong' : '') + '" data-idx="' + i + '">' + (i + 1) + '</div>';
+    }
+    bodyHtml = '<div style="text-align:center;margin-bottom:20px;font-size:16px;color:#7a7365">Click the problems the student got wrong:</div><div class="grade-grid">' + gradeHtml + '</div>';
+  }
+
+  const timerStr = "02:00";
+  const startBtnText = mathState.isRunning ? "Pause Timer" : (mathState.phase === 'print' ? "Start 2-Minute Timer" : "Start Grading");
+  const startBtnClass = mathState.isRunning ? "start-btn running" : "start-btn";
+  const showGradeBtn = mathState.phase === 'print' && !mathState.isRunning ? '<button class="btn primary" id="btnStartGrade" style="margin-left:10px">Skip to Grading</button>' : '';
+
+  app.innerHTML = '<div class="probe-shell no-print">' +
+    '<div class="probe-header">' +
+      '<div><button class="btn sm" id="backToProfile" style="background:transparent;color:#fff;border-color:#8fb6a6;margin-right:12px">&larr; Exit</button><h2>' + esc(curStudent.first_name) + ' ' + esc(curStudent.last_name) + ' &middot; ' + esc(g.subject) + '</h2></div>' +
+      '<div class="probe-stats">' +
+        '<div class="stat-box"><div class="val" id="stat-correct">25</div><div class="lbl">Problems Correct</div></div>' +
+        '<div class="stat-box"><div class="val" id="stat-err">0</div><div class="lbl">Errors</div></div>' +
+        '<div class="timer-display" id="timer-display">' + timerStr + '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="probe-body">' + bodyHtml + '</div>' +
+    '<div class="probe-footer">' +
+      (mathState.phase === 'print' ? '<button class="btn" id="btnPrint">Print Student Copy</button>' : '<div></div>') +
+      '<div style="display:flex;gap:10px">' +
+        '<button class="' + startBtnClass + '" id="btnStart">' + startBtnText + '</button>' +
+        showGradeBtn +
+        '<button class="btn primary" id="btnSaveFinish">Save &amp; Finish</button>' +
+      '</div>' +
+    '</div>' +
+  '</div>' +
+  '<div class="print-area"><h1>Math Computation Probe</h1><p style="text-align:center;font-size:16px">Skill: ' + esc(mathState.skill.replace(/_/g, ' ').toUpperCase()) + '</p><div class="print-math-grid">' + 
+  mathState.problems.map((p, i) => '<div class="print-math-problem">' + (i+1) + ') ' + p.n1 + '<br>' + p.op + ' ' + p.n2 + '<br>____</div>').join('') + 
+  '</div><p style="margin-top:40px;font-size:14px">Student Name: _______________________ Date: ____________ Score: _______ / 25</p></div>';
+
+  document.getElementById("backToProfile").onclick = () => { location.hash = "#/student/" + curStudent.id; };
+  document.getElementById("btnStart").onclick = mathState.phase === 'print' ? toggleMathTimer : startMathGrading;
+  document.getElementById("btnSaveFinish").onclick = () => saveMathProbe(goalId);
+  if (mathState.phase === 'print') document.getElementById("btnPrint").onclick = () => window.print();
+  
+  const gradeBtn = document.getElementById("btnStartGrade");
+  if (gradeBtn) gradeBtn.onclick = () => { mathState.phase = 'grade'; renderMathUI(g); };
+
+  if (mathState.phase === 'grade') {
+    for (const b of document.querySelectorAll(".grade-btn")) {
+      b.onclick = () => toggleMathError(parseInt(b.dataset.idx), g);
+    }
+  }
+  updateMathStats();
+}
+
+function toggleMathTimer() {
+  const btn = document.getElementById("btnStart");
+  if (mathState.isRunning) {
+    clearInterval(mathState.timerId);
+    mathState.isRunning = false;
+    btn.textContent = "Resume Timer";
+    btn.classList.remove("running");
+  } else {
+    mathState.isRunning = true;
+    btn.textContent = "Pause Timer";
+    btn.classList.add("running");
+    mathState.timerId = setInterval(() => {
+      mathState.timeLeft--;
+      updateMathTimerDisplay();
+      if (mathState.timeLeft <= 0) {
+        clearInterval(mathState.timerId);
+        mathState.isRunning = false;
+        mathState.phase = 'grade';
+        renderMathUI(curGoals.find(x => x.id === mathState.goalId));
+      }
+    }, 1000);
+  }
+}
+
+function updateMathTimerDisplay() {
+  const m = Math.floor(mathState.timeLeft / 60);
+  const s = mathState.timeLeft % 60;
+  const el = document.getElementById("timer-display");
+  el.textContent = String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+  if (mathState.timeLeft <= 10) el.classList.add("urgent");
+  else el.classList.remove("urgent");
+}
+
+function startMathGrading() {
+  if (mathState.timerId) clearInterval(mathState.timerId);
+  mathState.isRunning = false;
+  mathState.phase = 'grade';
+  renderMathUI(curGoals.find(x => x.id === mathState.goalId));
+}
+
+function toggleMathError(idx, g) {
+  if (mathState.errors.has(idx)) mathState.errors.delete(idx);
+  else mathState.errors.add(idx);
+  renderMathUI(g);
+}
+
+function updateMathStats() {
+  const err = mathState.errors.size;
+  const correct = 25 - err;
+  const wcEl = document.getElementById("stat-correct");
+  const errEl = document.getElementById("stat-err");
+  if (wcEl) wcEl.textContent = correct;
+  if (errEl) errEl.textContent = err;
+}
+
+async function saveMathProbe(goalId) {
+  if (mathState.timerId) clearInterval(mathState.timerId);
+  const err = mathState.errors.size;
+  const score = 25 - err;
+  const { error } = await sb.from("probe_results").insert({ student_id: curStudent.id, goal_id: goalId, test_date: today(), score: score, notes: "Math Skill: " + mathState.skill + " | Correct: " + score + " | Errors: " + err });
+  if (error) { alert("Save failed: " + error.message); return; }
+  await sb.from("goals").update({ current_score: score }).eq("id", goalId);
+  alert("Math Probe saved! Score: " + score + " / 25");
   location.hash = "#/student/" + curStudent.id;
 }
 
@@ -517,11 +661,15 @@ function route() {
   const h = location.hash || "#/"; 
   if (h.indexOf("#/probe/") === 0) { 
     const goalId = h.slice("#/probe/".length);
-    if (!curStudent || !curGoals.find(g => g.id === goalId)) {
-      loadProfile(curStudent ? curStudent.id : null).then(() => renderProbeScreen(goalId));
-    } else {
-      renderProbeScreen(goalId);
-    }
+    const loadPromise = (!curStudent || !curGoals.find(g => g.id === goalId)) ? loadProfile(curStudent ? curStudent.id : null) : Promise.resolve();
+    loadPromise.then(() => {
+      const g = curGoals.find(x => x.id === goalId);
+      if (g && g.subject && g.subject.includes("Math")) {
+        renderMathProbeScreen(goalId);
+      } else {
+        renderProbeScreen(goalId);
+      }
+    });
   } else if (h.indexOf("#/student/") === 0) { 
     loadProfile(h.slice("#/student/".length)); 
   } else { 
