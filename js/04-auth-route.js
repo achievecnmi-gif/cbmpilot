@@ -1,7 +1,6 @@
 // js/04-auth-route.js
 // Sign-in screen, magic-link auth, boot sequence, and hash router.
-// NOTE: boot() is NOT called in this file. It runs at the very end of
-// js/09-modals.js, after every other script has loaded.
+// NOTE: boot() is NOT called here. It runs in js/12-init.js.
 
 function renderSignIn() {
   app.innerHTML = '<div class="signin-wrap"><div class="signin-card"><div class="logo"><span class="sq">C</span><span class="name">CBMPilot</span></div><div class="tag">SpEd Progress &middot; Compliance &middot; CBM</div><input class="email-input" id="f_email" type="email" placeholder="you@school.org"><button class="email-btn" id="go">Email me a sign-in link</button></div></div>';
@@ -41,6 +40,7 @@ async function boot() {
 }
 
 function route() {
+  if (session && quotePendingToday()) { showQuoteGate(); return; }
   const h = location.hash || "#/";
   if (h.indexOf("#/probe/") === 0) {
     const goalId = h.slice(8);
