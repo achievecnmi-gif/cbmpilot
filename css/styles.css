@@ -162,3 +162,8 @@ tbody tr:hover { background: #f3ecdd; cursor: pointer; }
 .print-math-problem { font-size: 18px !important; font-family: "Courier New", monospace !important; font-weight: bold !important; text-align: right !important; border: 1px solid #ccc !important; padding: 8px 12px 8px 8px !important; border-radius: 6px !important; line-height: 1.4 !important; break-inside: avoid !important; page-break-inside: avoid !important; }
 .print-math-problem .prob-num { font-size: 10px !important; color: #666 !important; text-align: left !important; display: block !important; margin-bottom: 4px !important; }
 .print-math-problem .prob-text { display: block !important; }
+.spark { vertical-align: middle; margin-left: 8px; }
+.print-area .answer-key { display: none; }
+@media print {
+  body.print-key .print-area .answer-key { display: block !important; }
+}
