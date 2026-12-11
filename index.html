@@ -558,13 +558,23 @@ async function saveProbeData(goalId) {
 function generateMathProblems(skill) {
   let problems = [];
   for (let i = 0; i < 25; i++) {
-    let n1 = 0, n2 = 0, answer = 0;
+    let n1 = 0, n2 = 0, answer = 0, guard = 0;
     if (skill === 'single_add') { n1 = Math.floor(Math.random() * 9) + 1; n2 = Math.floor(Math.random() * 9) + 1; answer = n1 + n2; }
     else if (skill === 'single_sub') { n1 = Math.floor(Math.random() * 8) + 2; n2 = Math.floor(Math.random() * (n1 - 1)) + 1; answer = n1 - n2; }
     else if (skill === 'double_add') { n1 = Math.floor(Math.random() * 90) + 10; n2 = Math.floor(Math.random() * 90) + 10; answer = n1 + n2; }
     else if (skill === 'double_sub') { n1 = Math.floor(Math.random() * 80) + 20; n2 = Math.floor(Math.random() * (n1 - 10)) + 10; answer = n1 - n2; }
-    else if (skill === 'double_add_regroup') { n1 = Math.floor(Math.random() * 80) + 10; n2 = Math.floor(Math.random() * 90) + 10; while ((n1 % 10) + (n2 % 10) < 10) { n2 = Math.floor(Math.random() * 90) + 10; } answer = n1 + n2; }
-    else if (skill === 'double_sub_regroup') { n1 = Math.floor(Math.random() * 80) + 20; n2 = Math.floor(Math.random() * 90) + 10; while (n1 <= n2 || (n1 % 10) >= (n2 % 10)) { n1 = Math.floor(Math.random() * 80) + 20; n2 = Math.floor(Math.random() * 90) + 10; } answer = n1 - n2; }
+    else if (skill === 'double_add_regroup') {
+      n1 = Math.floor(Math.random() * 80) + 10; n2 = Math.floor(Math.random() * 90) + 10;
+      guard = 0;
+      while ((n1 % 10) + (n2 % 10) < 10 && guard < 200) { n1 = Math.floor(Math.random() * 80) + 10; n2 = Math.floor(Math.random() * 90) + 10; guard++; }
+      answer = n1 + n2;
+    }
+    else if (skill === 'double_sub_regroup') {
+      n1 = Math.floor(Math.random() * 80) + 20; n2 = Math.floor(Math.random() * 90) + 10;
+      guard = 0;
+      while ((n1 <= n2 || (n1 % 10) >= (n2 % 10)) && guard < 200) { n1 = Math.floor(Math.random() * 80) + 20; n2 = Math.floor(Math.random() * 90) + 10; guard++; }
+      answer = n1 - n2;
+    }
     problems.push({ id: i, n1: n1, n2: n2, op: skill.indexOf('sub') >= 0 ? '-' : '+', answer: answer });
   }
   return problems;
