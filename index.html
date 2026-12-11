@@ -170,7 +170,7 @@ let curLogs = [];
 let curResults = [];
 
 let probeState = { goalId: null, words: [], errors: new Set(), timeLeft: 60, timerId: null, isRunning: false, totalWords: 0, stopIndex: -1, mode: 'error' };
-let mathState = { goalId: null, skill: 'single_add', problems: [], errors: new Set(), timeLeft: 120, timerId: null, isRunning: false, stopIndex: -1, mode: 'error', gradingEnabled: false };
+let mathState = { goalId: null, skill: 'single_add', problems: [], errors: new Set(), timeLeft: 120, timerId: null, isRunning: false, stopIndex: -1, mode: 'error', gradingEnabled: false, endTime: null };
 
 const app = document.getElementById("app");
 const overlay = document.getElementById("overlay");
