@@ -41,6 +41,7 @@
   .btn.primary { background: #16463a; color: #fff; border-color: #16463a; }
   .btn.sm { padding: 7px 12px; font-size: 13px; }
   .btn.orange { background: #e0861e; color: #1c1408; border-color: #e0861e; }
+  .btn.danger { background: #d9534f; color: #fff; border-color: #d9534f; }
   .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 22px; }
   .card { background: #faf6ee; border: 1px solid #e6ddc9; border-radius: 12px; padding: 18px; display: flex; align-items: center; gap: 14px; }
   .card .ic { width: 40px; height: 40px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
@@ -89,6 +90,38 @@
   .modal .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
   .loading { padding: 60px; text-align: center; color: #7a7365; }
   .hint { font-size: 12px; color: #b07a1e; background: #fbf0d8; padding: 8px 10px; border-radius: 8px; margin-bottom: 12px; }
+
+  /* PROBE ACTION SCREEN STYLES */
+  .probe-shell { display: flex; flex-direction: column; height: 100vh; background: #fff; }
+  .probe-header { background: #0f3a2e; color: #fff; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid #e0861e; }
+  .probe-header h2 { font-size: 18px; font-weight: 700; }
+  .probe-stats { display: flex; gap: 24px; align-items: center; }
+  .stat-box { text-align: center; }
+  .stat-box .val { font-size: 22px; font-weight: 800; color: #e0861e; }
+  .stat-box .lbl { font-size: 10px; text-transform: uppercase; color: #8fb6a6; letter-spacing: 1px; }
+  .timer-display { font-size: 28px; font-weight: 800; font-family: monospace; color: #fff; background: #16463a; padding: 6px 16px; border-radius: 8px; }
+  .timer-display.urgent { color: #d9534f; animation: pulse 1s infinite; }
+  @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
+  
+  .probe-body { flex: 1; padding: 30px; overflow-y: auto; max-width: 900px; margin: 0 auto; width: 100%; }
+  .passage-text { font-size: 18px; line-height: 2.2; color: #2a2a2a; font-family: Georgia, serif; }
+  .word-btn { cursor: pointer; padding: 2px 4px; border-radius: 4px; transition: all 0.1s; border-bottom: 2px solid transparent; }
+  .word-btn:hover { background: #f1ece1; }
+  .word-btn.error { background: #fde8e8; color: #d9534f; border-bottom: 2px solid #d9534f; text-decoration: line-through; }
+  
+  .probe-footer { background: #faf6ee; border-top: 1px solid #e6ddc9; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; }
+  .start-btn { background: #1c7a5a; color: #fff; border: none; padding: 12px 32px; border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .start-btn:hover { background: #145c43; }
+  .start-btn.running { background: #d9534f; }
+
+  /* PRINT STYLES */
+  @media print {
+    body * { visibility: hidden; }
+    .print-area, .print-area * { visibility: visible; }
+    .print-area { position: absolute; left: 0; top: 0; width: 100%; padding: 40px; }
+    .no-print { display: none !important; }
+  }
+  .print-area { display: none; }
 </style>
 </head>
 <body>
@@ -101,6 +134,9 @@ const SUPA_URL = "https://uzraihdztcuywykmoodv.supabase.co";
 const SUPA_KEY = "sb_publishable_M5oXpskHjCMwpbF8HjhQlg_3NsqeWxj";
 const sb = window.supabase.createClient(SUPA_URL, SUPA_KEY);
 
+// PLACEHOLDER PASSAGE (We will swap this with verified GE text later)
+const PLACEHOLDER_PASSAGE = "The old house sat at the top of the hill. It had a bright red door and a small garden. Every morning, a little bird would sing in the tall tree. One day, a young boy named Leo found a key in the grass. He put the key in the red door. The door opened with a loud creak. Inside, the house was dark and dusty. Leo saw a wooden box on the table. He opened the box and found a shiny gold coin. He smiled and put the coin in his pocket. Then he ran home to tell his mother about the key. The sun was setting as he walked down the path. He could not wait to show her the treasure.";
+
 let session = null;
 let profile = null;
 let students = [];
@@ -112,6 +148,17 @@ let curGoals = [];
 let curMandate = null;
 let curLogs = [];
 let curResults = [];
+
+// PROBE STATE
+let probeState = {
+  goalId: null,
+  words: [],
+  errors: new Set(),
+  timeLeft: 60,
+  timerId: null,
+  isRunning: false,
+  totalWords: 0
+};
 
 const app = document.getElementById("app");
 const overlay = document.getElementById("overlay");
@@ -126,31 +173,14 @@ function ring(pct) { const c = 2 * Math.PI * 16; const off = c - (c * Math.max(0
 function card(ic, bg, fg, num, lbl) { return '<div class="card"><div class="ic" style="background:' + bg + ';color:' + fg + '">' + ic + '</div><div><div class="num">' + num + '</div><div class="lbl">' + lbl + '</div></div></div>'; }
 
 function renderSignIn() {
-  app.innerHTML =
-    '<div class="signin-wrap"><div class="signin-card">' +
-      '<div class="logo"><span class="sq">C</span><span class="name">CBMPilot</span></div>' +
-      '<div class="tag">SpEd Progress &middot; Compliance &middot; CBM</div>' +
-      '<input class="email-input" id="f_email" type="email" placeholder="you@school.org">' +
-      '<button class="email-btn" id="go">Email me a sign-in link</button>' +
-    '</div></div>';
+  app.innerHTML = '<div class="signin-wrap"><div class="signin-card"><div class="logo"><span class="sq">C</span><span class="name">CBMPilot</span></div><div class="tag">SpEd Progress &middot; Compliance &middot; CBM</div><input class="email-input" id="f_email" type="email" placeholder="you@school.org"><button class="email-btn" id="go">Email me a sign-in link</button></div></div>';
   document.getElementById("go").onclick = signIn;
 }
 
 function sidebar(active) {
   const whoName = esc((profile && profile.full_name) || (session && session.user.email) || "");
   const whoAv = initials((profile && profile.full_name) || "", "");
-  return '<div class="sidebar">' +
-    '<div class="logo" style="margin:6px 4px 16px"><span class="sq">C</span><span class="name">CBMPilot</span></div>' +
-    '<div class="nav-item' + (active === "caseload" ? " active" : "") + '" id="navCaseload"><span>&#128101;</span><div>Caseload<div class="sub">' + students.length + ' students</div></div></div>' +
-    '<div class="nav-item"><span>&#128202;</span><div>Probes<div class="sub">Fluency / Math</div></div></div>' +
-    '<div class="nav-item"><span>&#128203;</span><div>Compliance<div class="sub">Minutes log</div></div></div>' +
-    '<div class="nav-item"><span>&#128196;</span><div>Reports<div class="sub">Print / parents</div></div></div>' +
-    '<div class="nav-add" id="navAdd">+ New student</div>' +
-    '<div class="side-foot">' +
-      '<div class="storage">CLOUD SYNC<div class="bar"><span></span></div>Live via Supabase &middot; any device</div>' +
-      '<div class="who"><span class="av">' + whoAv + '</span><div>' + whoName + '</div></div>' +
-      '<div class="signout" id="signout">Sign out</div>' +
-    '</div></div>';
+  return '<div class="sidebar"><div class="logo" style="margin:6px 4px 16px"><span class="sq">C</span><span class="name">CBMPilot</span></div><div class="nav-item' + (active === "caseload" ? " active" : "") + '" id="navCaseload"><span>&#128101;</span><div>Caseload<div class="sub">' + students.length + ' students</div></div></div><div class="nav-item"><span>&#128202;</span><div>Probes<div class="sub">Fluency / Math</div></div></div><div class="nav-item"><span>&#128203;</span><div>Compliance<div class="sub">Minutes log</div></div></div><div class="nav-item"><span>&#128196;</span><div>Reports<div class="sub">Print / parents</div></div></div><div class="nav-add" id="navAdd">+ New student</div><div class="side-foot"><div class="storage">CLOUD SYNC<div class="bar"><span></span></div>Live via Supabase &middot; any device</div><div class="who"><span class="av">' + whoAv + '</span><div>' + whoName + '</div></div><div class="signout" id="signout">Sign out</div></div></div>';
 }
 
 function wireSidebar() {
@@ -165,26 +195,16 @@ function renderCaseload() {
   const needsMandate = students.filter(s => !mandateMap[s.id]).length;
   const school = (profile && profile.school) ? esc(profile.school) : "Hopwood Middle School";
   let rows = "";
-  if (students.length === 0) {
-    rows = '<tr><td colspan="7" class="empty">No students yet. Click <b>New student</b> to add your caseload.</td></tr>';
-  } else {
+  if (students.length === 0) { rows = '<tr><td colspan="7" class="empty">No students yet. Click <b>New student</b> to add your caseload.</td></tr>'; } 
+  else {
     for (const s of students) {
-      const g = goalMap[s.id];
-      let goalCell = '<span class="pill grey">No goal yet</span>'; let pct = 0;
+      const g = goalMap[s.id]; let goalCell = '<span class="pill grey">No goal yet</span>'; let pct = 0;
       if (g) { const target = Number(g.target_score) || 0; const cur = Number(g.current_score) || 0; pct = target > 0 ? (cur / target) * 100 : 0; goalCell = '<div class="goalcell">' + esc(g.subject) + '<div class="t">Target ' + esc(g.target_score) + '</div></div>'; }
       const status = mandateMap[s.id] ? '<span class="pill teal">Active</span>' : '<span class="pill amber">Needs mandate</span>';
-      rows += '<tr data-id="' + s.id + '"><td><input type="checkbox"></td>' +
-        '<td><div style="display:flex;gap:10px;align-items:center"><div class="who"><span class="av">' + initials(s.first_name, s.last_name) + '</span></div><div><div class="sname">' + esc(s.first_name) + ' ' + esc(s.last_name) + '</div><div class="ssub">' + school + '</div></div></div></td>' +
-        '<td>Gr ' + esc(s.grade === 0 ? 'K' : s.grade || "-") + '</td><td><span class="pill blue">' + esc(s.eligibility || "-") + '</span></td>' +
-        '<td>' + goalCell + '</td><td>' + ring(pct) + '</td><td class="acts">' + status + '</td></tr>';
+      rows += '<tr data-id="' + s.id + '"><td><input type="checkbox"></td><td><div style="display:flex;gap:10px;align-items:center"><div class="who"><span class="av">' + initials(s.first_name, s.last_name) + '</span></div><div><div class="sname">' + esc(s.first_name) + ' ' + esc(s.last_name) + '</div><div class="ssub">' + school + '</div></div></div></td><td>Gr ' + esc(s.grade === 0 ? 'K' : s.grade || "-") + '</td><td><span class="pill blue">' + esc(s.eligibility || "-") + '</span></td><td>' + goalCell + '</td><td>' + ring(pct) + '</td><td class="acts">' + status + '</td></tr>';
     }
   }
-  app.innerHTML = '<div class="shell">' + sidebar("caseload") +
-    '<div class="main"><div class="toprow"><div><h1>Your caseload</h1><div class="sub">Roster in &middot; goals &middot; 30-min compliance tracking &middot; printable reports</div></div>' +
-      '<div class="topbtns"><button class="btn" id="btnImport">Import roster</button><button class="btn" id="btnExport">Export</button><button class="btn primary" id="btnNew">+ New student</button></div></div>' +
-      '<div class="cards">' + card("&#128101;", "#e8f0fa", "#2f6fb0", onCaseload, "On caseload") + card("&#127919;", "#e3f1ea", "#1c7a5a", activeGoals, "Active goals") + card("&#9888;", "#fbf0d8", "#b07a1e", needsMandate, "Needs mandate") + card("&#10003;", "#e3f1ea", "#1c7a5a", 0, "Ready to print") + '</div>' +
-      '<div class="tablewrap"><table><thead><tr><th></th><th>Student</th><th>Grade</th><th>Eligibility</th><th>Primary goal</th><th>Progress</th><th>Status</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
-      '<div class="sub" style="margin-top:10px;font-size:12px;color:#8a8272">' + students.length + ' shown &middot; click a row to open the student profile</div></div></div>';
+  app.innerHTML = '<div class="shell">' + sidebar("caseload") + '<div class="main"><div class="toprow"><div><h1>Your caseload</h1><div class="sub">Roster in &middot; goals &middot; 30-min compliance tracking &middot; printable reports</div></div><div class="topbtns"><button class="btn" id="btnImport">Import roster</button><button class="btn" id="btnExport">Export</button><button class="btn primary" id="btnNew">+ New student</button></div></div><div class="cards">' + card("&#128101;", "#e8f0fa", "#2f6fb0", onCaseload, "On caseload") + card("&#127919;", "#e3f1ea", "#1c7a5a", activeGoals, "Active goals") + card("&#9888;", "#fbf0d8", "#b07a1e", needsMandate, "Needs mandate") + card("&#10003;", "#e3f1ea", "#1c7a5a", 0, "Ready to print") + '</div><div class="tablewrap"><table><thead><tr><th></th><th>Student</th><th>Grade</th><th>Eligibility</th><th>Primary goal</th><th>Progress</th><th>Status</th></tr></thead><tbody>' + rows + '</tbody></table></div><div class="sub" style="margin-top:10px;font-size:12px;color:#8a8272">' + students.length + ' shown &middot; click a row to open the student profile</div></div></div>';
   wireSidebar();
   document.getElementById("btnNew").onclick = openStudentModal;
   document.getElementById("btnExport").onclick = exportRoster;
@@ -206,108 +226,180 @@ function renderProfile() {
     for (const g of curGoals) {
       const target = Number(g.target_score) || 0; const cur = Number(g.current_score) || 0; const pct = target > 0 ? (cur / target) * 100 : 0;
       const lastRes = curResults.filter(r => r.goal_id === g.id).sort((a, b) => (a.test_date < b.test_date ? 1 : -1))[0];
-      goalsHtml += '<div class="goalcard"><div style="flex:1"><div class="gtitle">' + esc(g.subject) + '</div>' +
-        '<div class="gmeta">Target ' + esc(g.target_score) + ' &middot; Current ' + (g.current_score == null ? "-" : esc(g.current_score)) + ' &middot; Due ' + esc(g.deadline) + (lastRes ? ' &middot; Last test ' + esc(lastRes.test_date) : '') + '</div></div>' +
-        '<div style="display:flex;gap:8px;align-items:center">' + ring(pct) +
-        '<button class="btn sm orange" data-probe="' + g.id + '">Create Probe</button>' +
-        '<button class="btn sm" data-delgoal="' + g.id + '">Delete</button></div></div>';
+      goalsHtml += '<div class="goalcard"><div style="flex:1"><div class="gtitle">' + esc(g.subject) + '</div><div class="gmeta">Target ' + esc(g.target_score) + ' &middot; Current ' + (g.current_score == null ? "-" : esc(g.current_score)) + ' &middot; Due ' + esc(g.deadline) + (lastRes ? ' &middot; Last test ' + esc(lastRes.test_date) : '') + '</div></div><div style="display:flex;gap:8px;align-items:center">' + ring(pct) + '<button class="btn sm orange" data-probe="' + g.id + '">Create Probe</button><button class="btn sm" data-delgoal="' + g.id + '">Delete</button></div></div>';
     }
   }
 
   let mandateHtml = "";
   if (!curMandate) {
-    mandateHtml = '<div class="hint">No weekly mandate set. Add one to start tracking the 30-minute compliance.</div>' +
-      '<div class="row"><div class="field" style="flex:2"><label>Service type</label><input id="mn_service" placeholder="Reading Intervention"></div>' +
-      '<div class="field"><label>Min / week</label><input id="mn_min" type="number" value="30"></div>' +
-      '<div class="field"><label>Days / week</label><input id="mn_freq" type="number" value="4"></div></div>' +
-      '<button class="btn primary sm" id="saveMandate">Save mandate</button>';
+    mandateHtml = '<div class="hint">No weekly mandate set. Add one to start tracking the 30-minute compliance.</div><div class="row"><div class="field" style="flex:2"><label>Service type</label><input id="mn_service" placeholder="Reading Intervention"></div><div class="field"><label>Min / week</label><input id="mn_min" type="number" value="30"></div><div class="field"><label>Days / week</label><input id="mn_freq" type="number" value="4"></div></div><button class="btn primary sm" id="saveMandate">Save mandate</button>';
   } else {
     let logRows = "";
     const recent = curLogs.slice().sort((a, b) => (a.log_date < b.log_date ? 1 : -1)).slice(0, 6);
     for (const l of recent) { logRows += '<div class="logrow"><span>' + esc(l.log_date) + '</span><span>' + esc(l.minutes_delivered) + ' min' + (l.notes ? ' &middot; ' + esc(l.notes) : '') + '</span></div>'; }
-    mandateHtml = '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">' +
-      '<div><div class="mini">' + esc(curMandate.service_type) + ' &middot; ' + esc(curMandate.minutes_per_week) + ' min/wk &middot; ' + esc(curMandate.frequency) + ' days/wk</div>' +
-      '<div style="font-size:18px;font-weight:800;color:#1c4d40;margin-top:4px">' + weekMin + ' / ' + esc(curMandate.minutes_per_week) + ' min this week</div></div>' +
-      '<button class="btn primary sm" id="logSession">+ Log session</button></div>' +
-      '<div class="weekbar"><span style="width:' + pctWeek + '%"></span></div>' +
-      '<div style="margin-top:10px">' + (logRows || '<div class="mini">No sessions logged yet.</div>') + '</div>';
+    mandateHtml = '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px"><div><div class="mini">' + esc(curMandate.service_type) + ' &middot; ' + esc(curMandate.minutes_per_week) + ' min/wk &middot; ' + esc(curMandate.frequency) + ' days/wk</div><div style="font-size:18px;font-weight:800;color:#1c4d40;margin-top:4px">' + weekMin + ' / ' + esc(curMandate.minutes_per_week) + ' min this week</div></div><button class="btn primary sm" id="logSession">+ Log session</button></div><div class="weekbar"><span style="width:' + pctWeek + '%"></span></div><div style="margin-top:10px">' + (logRows || '<div class="mini">No sessions logged yet.</div>') + '</div>';
   }
 
-  app.innerHTML = '<div class="shell">' + sidebar("caseload") +
-    '<div class="main"><div class="back" id="backBtn">&larr; Back to caseload</div>' +
-    '<div class="toprow"><div><h1>' + esc(s.first_name) + ' ' + esc(s.last_name) + '</h1><div class="sub">Gr ' + esc(s.grade === 0 ? 'K' : s.grade || "-") + ' &middot; ' + esc(s.eligibility || "-") + ' &middot; ' + school + '</div></div>' +
-    '<div class="topbtns"><button class="btn primary" id="btnAddGoal">+ Add goal</button></div></div>' +
-    '<div class="section"><h2>Goals &amp; Probes</h2>' + goalsHtml + '</div>' +
-    '<div class="section"><h2>Weekly Compliance</h2>' + mandateHtml + '</div></div></div>';
+  app.innerHTML = '<div class="shell">' + sidebar("caseload") + '<div class="main"><div class="back" id="backBtn">&larr; Back to caseload</div><div class="toprow"><div><h1>' + esc(s.first_name) + ' ' + esc(s.last_name) + '</h1><div class="sub">Gr ' + esc(s.grade === 0 ? 'K' : s.grade || "-") + ' &middot; ' + esc(s.eligibility || "-") + ' &middot; ' + school + '</div></div><div class="topbtns"><button class="btn primary" id="btnAddGoal">+ Add goal</button></div></div><div class="section"><h2>Goals &amp; Probes</h2>' + goalsHtml + '</div><div class="section"><h2>Weekly Compliance</h2>' + mandateHtml + '</div></div></div>';
   wireSidebar();
   document.getElementById("backBtn").onclick = () => { location.hash = "#/"; };
   document.getElementById("btnAddGoal").onclick = () => openGoalModal();
-  for (const b of document.querySelectorAll("[data-probe]")) { b.onclick = () => openProbeModal(b.dataset.probe); }
+  for (const b of document.querySelectorAll("[data-probe]")) { b.onclick = () => { location.hash = "#/probe/" + b.dataset.probe; }; }
   for (const b of document.querySelectorAll("[data-delgoal]")) { b.onclick = () => deleteGoal(b.dataset.delgoal); }
   const sm = document.getElementById("saveMandate"); if (sm) sm.onclick = saveMandate;
   const ls = document.getElementById("logSession"); if (ls) ls.onclick = openLogModal;
 }
 
+// --- PROBE ACTION SCREEN ---
+function renderProbeScreen(goalId) {
+  const g = curGoals.find(x => x.id === goalId);
+  if (!g) { location.hash = "#/student/" + curStudent.id; return; }
+  
+  probeState.goalId = goalId;
+  probeState.words = PLACEHOLDER_PASSAGE.trim().split(/\s+/);
+  probeState.errors = new Set();
+  probeState.timeLeft = 60;
+  probeState.isRunning = false;
+  probeState.totalWords = probeState.words.length;
+  if (probeState.timerId) clearInterval(probeState.timerId);
+
+  let wordsHtml = "";
+  for (let i = 0; i < probeState.words.length; i++) {
+    wordsHtml += '<span class="word-btn" data-idx="' + i + '">' + esc(probeState.words[i]) + ' </span>';
+  }
+
+  app.innerHTML = '<div class="probe-shell no-print">' +
+    '<div class="probe-header">' +
+      '<div><button class="btn sm" id="backToProfile" style="background:transparent;color:#fff;border-color:#8fb6a6;margin-right:12px">&larr; Exit</button><h2>' + esc(curStudent.first_name) + ' ' + esc(curStudent.last_name) + ' &middot; ' + esc(g.subject) + '</h2></div>' +
+      '<div class="probe-stats">' +
+        '<div class="stat-box"><div class="val" id="stat-wc">0</div><div class="lbl">Words Correct</div></div>' +
+        '<div class="stat-box"><div class="val" id="stat-err">0</div><div class="lbl">Errors</div></div>' +
+        '<div class="stat-box"><div class="val" id="stat-wcpm">0</div><div class="lbl">WCPM</div></div>' +
+        '<div class="timer-display" id="timer-display">01:00</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="probe-body"><div class="passage-text" id="passage-text">' + wordsHtml + '</div></div>' +
+    '<div class="probe-footer">' +
+      '<button class="btn" id="btnPrint">Print Passage for Student</button>' +
+      '<button class="start-btn" id="btnStart">Start 60-Second Timer</button>' +
+      '<button class="btn primary" id="btnSaveFinish">Save &amp; Finish</button>' +
+    '</div>' +
+  '</div>' +
+  '<div class="print-area"><h1 style="text-align:center;margin-bottom:20px">Reading Fluency Probe</h1><p style="font-size:16px;line-height:2;font-family:Georgia,serif">' + esc(PLACEHOLDER_PASSAGE) + '</p><p style="margin-top:40px;font-size:14px">Student Name: _______________________ Date: ____________</p></div>';
+
+  document.getElementById("backToProfile").onclick = () => { location.hash = "#/student/" + curStudent.id; };
+  document.getElementById("btnStart").onclick = toggleTimer;
+  document.getElementById("btnSaveFinish").onclick = () => saveProbeData(goalId);
+  document.getElementById("btnPrint").onclick = () => window.print();
+
+  for (const w of document.querySelectorAll(".word-btn")) {
+    w.onclick = () => toggleWordError(parseInt(w.dataset.idx));
+  }
+  updateProbeStats();
+}
+
+function toggleTimer() {
+  const btn = document.getElementById("btnStart");
+  if (probeState.isRunning) {
+    clearInterval(probeState.timerId);
+    probeState.isRunning = false;
+    btn.textContent = "Resume Timer";
+    btn.classList.remove("running");
+  } else {
+    probeState.isRunning = true;
+    btn.textContent = "Pause Timer";
+    btn.classList.add("running");
+    probeState.timerId = setInterval(() => {
+      probeState.timeLeft--;
+      updateTimerDisplay();
+      if (probeState.timeLeft <= 0) {
+        clearInterval(probeState.timerId);
+        probeState.isRunning = false;
+        btn.textContent = "Time's Up!";
+        btn.disabled = true;
+        saveProbeData(probeState.goalId);
+      }
+    }, 1000);
+  }
+}
+
+function updateTimerDisplay() {
+  const m = Math.floor(probeState.timeLeft / 60);
+  const s = probeState.timeLeft % 60;
+  const el = document.getElementById("timer-display");
+  el.textContent = String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+  if (probeState.timeLeft <= 10) el.classList.add("urgent");
+  else el.classList.remove("urgent");
+}
+
+function toggleWordError(idx) {
+  if (probeState.errors.has(idx)) {
+    probeState.errors.delete(idx);
+    document.querySelector('.word-btn[data-idx="' + idx + '"]').classList.remove("error");
+  } else {
+    probeState.errors.add(idx);
+    document.querySelector('.word-btn[data-idx="' + idx + '"]').classList.add("error");
+  }
+  updateProbeStats();
+}
+
+function updateProbeStats() {
+  const err = probeState.errors.size;
+  const wc = probeState.totalWords - err;
+  const elapsed = 60 - probeState.timeLeft;
+  let wcpm = 0;
+  if (elapsed > 0) { wcpm = Math.round((wc / elapsed) * 60); } 
+  else if (probeState.timeLeft === 0) { wcpm = wc; }
+  
+  document.getElementById("stat-wc").textContent = wc;
+  document.getElementById("stat-err").textContent = err;
+  document.getElementById("stat-wcpm").textContent = wcpm;
+}
+
+async function saveProbeData(goalId) {
+  if (probeState.timerId) clearInterval(probeState.timerId);
+  const err = probeState.errors.size;
+  const wc = probeState.totalWords - err;
+  const score = wc; 
+  
+  const { error } = await sb.from("probe_results").insert({ 
+    student_id: curStudent.id, 
+    goal_id: goalId, 
+    test_date: today(), 
+    score: score, 
+    notes: "WCPM: " + score + " | Errors: " + err 
+  });
+  if (error) { alert("Save failed: " + error.message); return; }
+  await sb.from("goals").update({ current_score: score }).eq("id", goalId);
+  alert("Probe saved! Score: " + score + " WCPM");
+  location.hash = "#/student/" + curStudent.id;
+}
+
+// --- MODALS ---
 function openModal(html) { modalBox.innerHTML = html; overlay.classList.add("open"); }
 function closeModal() { overlay.classList.remove("open"); }
 
 function openStudentModal() {
   let gradeOpts = '<option value="0">Pre-K / Kindergarten</option>';
-  for (let i = 1; i <= 12; i++) { 
-    let suffix = i===1?'st':i===2?'nd':i===3?'rd':'th';
-    gradeOpts += '<option value="' + i + '">' + i + suffix + ' Grade</option>'; 
-  }
-  
+  for (let i = 1; i <= 12; i++) { let suffix = i===1?'st':i===2?'nd':i===3?'rd':'th'; gradeOpts += '<option value="' + i + '">' + i + suffix + ' Grade</option>'; }
   let eligOpts = '';
-  const eligs = [
-    'Specific Learning Disability', 
-    'Speech or Language Impairment', 
-    'Other Health Impairment', 
-    'Autism Spectrum Disorder', 
-    'Emotional Disturbance', 
-    'Intellectual Disability', 
-    'Multiple Disabilities', 
-    'Deaf-Blindness', 
-    'Deafness', 
-    'Hearing Impairment', 
-    'Orthopedic Impairment', 
-    'Traumatic Brain Injury', 
-    'Visual Impairment', 
-    'Developmental Delay'
-  ];
+  const eligs = ['Specific Learning Disability', 'Speech or Language Impairment', 'Other Health Impairment', 'Autism Spectrum Disorder', 'Emotional Disturbance', 'Intellectual Disability', 'Multiple Disabilities', 'Deaf-Blindness', 'Deafness', 'Hearing Impairment', 'Orthopedic Impairment', 'Traumatic Brain Injury', 'Visual Impairment', 'Developmental Delay'];
   for (let e of eligs) { eligOpts += '<option value="' + e + '">' + e + '</option>'; }
-
-  openModal('<h3>New student</h3>' +
-    '<div class="row"><div class="field"><label>First name</label><input id="f_first"></div><div class="field"><label>Last name</label><input id="f_last"></div></div>' +
-    '<div class="row"><div class="field"><label>Grade</label><select id="f_grade">' + gradeOpts + '</select></div>' +
-    '<div class="field"><label>Eligibility</label><select id="f_elig">' + eligOpts + '</select></div></div>' +
-    '<div class="actions"><button class="btn" id="m_cancel">Cancel</button><button class="btn primary" id="m_save">Add student</button></div>');
+  openModal('<h3>New student</h3><div class="row"><div class="field"><label>First name</label><input id="f_first"></div><div class="field"><label>Last name</label><input id="f_last"></div></div><div class="row"><div class="field"><label>Grade</label><select id="f_grade">' + gradeOpts + '</select></div><div class="field"><label>Eligibility</label><select id="f_elig">' + eligOpts + '</select></div></div><div class="actions"><button class="btn" id="m_cancel">Cancel</button><button class="btn primary" id="m_save">Add student</button></div>');
   document.getElementById("m_cancel").onclick = closeModal;
   document.getElementById("m_save").onclick = saveStudent;
 }
-
 async function saveStudent() {
-  const first = document.getElementById("f_first").value.trim(); 
-  const last = document.getElementById("f_last").value.trim();
-  const grade = document.getElementById("f_grade").value; 
-  const elig = document.getElementById("f_elig").value;
+  const first = document.getElementById("f_first").value.trim(); const last = document.getElementById("f_last").value.trim();
+  const grade = document.getElementById("f_grade").value; const elig = document.getElementById("f_elig").value;
   if (!first || !last) { alert("First and last name are required."); return; }
-  const { error } = await sb.from("students").insert({ 
-    teacher_id: session.user.id, 
-    first_name: first, 
-    last_name: last, 
-    grade: grade ? Number(grade) : null, 
-    eligibility: elig 
-  });
+  const { error } = await sb.from("students").insert({ teacher_id: session.user.id, first_name: first, last_name: last, grade: grade ? Number(grade) : null, eligibility: elig });
   if (error) { alert("Could not add student: " + error.message); return; }
   closeModal(); await loadCaseload(); renderCaseload();
 }
 
 function openGoalModal() {
-  openModal('<h3>Add goal</h3><div class="ctx">For ' + esc(curStudent.first_name) + ' ' + esc(curStudent.last_name) + '</div>' +
-    '<div class="field"><label>Subject</label><select id="g_subj"><option>Reading Fluency</option><option>Reading Comprehension</option><option>Math Computation</option><option>Math Fluency</option><option>Writing</option></select></div>' +
-    '<div class="row"><div class="field"><label>Target score</label><input id="g_target" type="number" placeholder="80"></div><div class="field"><label>Deadline</label><input id="g_deadline" type="date" value="' + today() + '"></div></div>' +
-    '<div class="actions"><button class="btn" id="m_cancel">Cancel</button><button class="btn primary" id="m_save">Add goal</button></div>');
+  openModal('<h3>Add goal</h3><div class="ctx">For ' + esc(curStudent.first_name) + ' ' + esc(curStudent.last_name) + '</div><div class="field"><label>Subject</label><select id="g_subj"><option>Reading Fluency</option><option>Reading Comprehension</option><option>Math Computation</option><option>Math Fluency</option><option>Writing</option></select></div><div class="row"><div class="field"><label>Target score</label><input id="g_target" type="number" placeholder="80"></div><div class="field"><label>Deadline</label><input id="g_deadline" type="date" value="' + today() + '"></div></div><div class="actions"><button class="btn" id="m_cancel">Cancel</button><button class="btn primary" id="m_save">Add goal</button></div>');
   document.getElementById("m_cancel").onclick = closeModal;
   document.getElementById("m_save").onclick = saveGoal;
 }
@@ -326,35 +418,9 @@ async function deleteGoal(id) {
   await loadProfile(curStudent.id);
 }
 
-function openProbeModal(goalId) {
-  const g = curGoals.find(x => x.id === goalId);
-  const passages = []; 
-  let passOpts = '<option value="">No passage (manual score)</option>';
-  for (const p of passages) { passOpts += '<option value="' + p.id + '">' + esc(p.title) + '</option>'; }
-  openModal('<h3>Create Probe</h3><div class="ctx">' + esc(g.subject) + ' &middot; Target ' + esc(g.target_score) + '</div>' +
-    '<div class="hint">Click-to-mark passage scoring + timer + print arrives with the passage library (next file). For now, enter the final score.</div>' +
-    '<div class="field"><label>Passage</label><select id="p_pass">' + passOpts + '</select></div>' +
-    '<div class="row"><div class="field"><label>Date</label><input id="p_date" type="date" value="' + today() + '"></div><div class="field"><label>Score</label><input id="p_score" type="number" placeholder="72"></div></div>' +
-    '<div class="field"><label>Note (optional)</label><input id="p_note" placeholder="e.g. 1-min probe, WCPM"></div>' +
-    '<div class="actions"><button class="btn" id="m_cancel">Cancel</button><button class="btn primary" id="m_save">Save score</button></div>');
-  document.getElementById("m_cancel").onclick = closeModal;
-  document.getElementById("m_save").onclick = () => saveProbe(goalId);
-}
-async function saveProbe(goalId) {
-  const score = document.getElementById("p_score").value.trim(); const date = document.getElementById("p_date").value; const note = document.getElementById("p_note").value.trim();
-  if (!score) { alert("Enter a score."); return; }
-  const { error } = await sb.from("probe_results").insert({ student_id: curStudent.id, goal_id: goalId, test_date: date, score: Number(score), notes: note || null });
-  if (error) { alert("Save failed: " + error.message); return; }
-  await sb.from("goals").update({ current_score: Number(score) }).eq("id", goalId);
-  closeModal(); await loadProfile(curStudent.id);
-}
-
 function openLogModal() {
   const def = curMandate ? Math.round(Number(curMandate.minutes_per_week) / (Number(curMandate.frequency) || 1)) : 30;
-  openModal('<h3>Log session</h3><div class="ctx">' + esc(curMandate.service_type) + '</div>' +
-    '<div class="row"><div class="field"><label>Date</label><input id="l_date" type="date" value="' + today() + '"></div><div class="field"><label>Minutes</label><input id="l_min" type="number" value="' + def + '"></div></div>' +
-    '<div class="field"><label>Note (optional)</label><input id="l_note" placeholder="e.g. worked on main idea"></div>' +
-    '<div class="actions"><button class="btn" id="m_cancel">Cancel</button><button class="btn primary" id="m_save">Save</button></div>');
+  openModal('<h3>Log session</h3><div class="ctx">' + esc(curMandate.service_type) + '</div><div class="row"><div class="field"><label>Date</label><input id="l_date" type="date" value="' + today() + '"></div><div class="field"><label>Minutes</label><input id="l_min" type="number" value="' + def + '"></div></div><div class="field"><label>Note (optional)</label><input id="l_note" placeholder="e.g. worked on main idea"></div><div class="actions"><button class="btn" id="m_cancel">Cancel</button><button class="btn primary" id="m_save">Save</button></div>');
   document.getElementById("m_cancel").onclick = closeModal;
   document.getElementById("m_save").onclick = saveLog;
 }
@@ -377,9 +443,7 @@ function exportRoster() { const blob = new Blob([JSON.stringify(students, null, 
 function importRoster() { const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".json"; inp.onchange = async (e) => { const f = e.target.files[0]; if (!f) return; const text = await f.text(); let arr; try { arr = JSON.parse(text); } catch (err) { alert("Invalid JSON file."); return; } if (!Array.isArray(arr)) { alert("File must be a list of students."); return; } const rows = arr.map(s => ({ teacher_id: session.user.id, first_name: s.first_name || "Student", last_name: s.last_name || "", grade: s.grade || null, eligibility: s.eligibility || null })); const { error } = await sb.from("students").insert(rows); if (error) { alert("Import failed: " + error.message); return; } await loadCaseload(); renderCaseload(); }; inp.click(); }
 
 async function bootstrapProfile() { const uid = session.user.id; const { data: existing } = await sb.from("profiles").select("id").eq("id", uid).maybeSingle(); if (!existing) { const meta = session.user.user_metadata || {}; const name = meta.full_name || meta.name || session.user.email || "Teacher"; await sb.from("profiles").insert({ id: uid, full_name: name, school: "Hopwood Middle School", role: "Special Education Teacher" }); } const { data } = await sb.from("profiles").select("*").eq("id", uid).maybeSingle(); profile = data; }
-
 async function loadCaseload() { const uid = session.user.id; const { data: studs } = await sb.from("students").select("*").eq("teacher_id", uid).order("last_name"); students = studs || []; const ids = students.map(s => s.id); goalMap = {}; mandateMap = {}; if (ids.length) { const { data: goals } = await sb.from("goals").select("*").in("student_id", ids).order("created_at"); for (const g of (goals || [])) { if (!goalMap[g.student_id]) goalMap[g.student_id] = g; } const { data: mands } = await sb.from("mandates").select("*").in("student_id", ids); for (const m of (mands || [])) { mandateMap[m.student_id] = m; } } }
-
 async function loadProfile(id) {
   const { data: s } = await sb.from("students").select("*").eq("id", id).maybeSingle();
   if (!s) { location.hash = "#/"; return; }
@@ -391,7 +455,21 @@ async function loadProfile(id) {
   renderProfile();
 }
 
-function route() { const h = location.hash || "#/"; if (h.indexOf("#/student/") === 0) { loadProfile(h.slice("#/student/".length)); } else { loadCaseload().then(renderCaseload); } }
+function route() { 
+  const h = location.hash || "#/"; 
+  if (h.indexOf("#/probe/") === 0) { 
+    const goalId = h.slice("#/probe/".length);
+    if (!curStudent || !curGoals.find(g => g.id === goalId)) {
+      loadProfile(curStudent ? curStudent.id : null).then(() => renderProbeScreen(goalId));
+    } else {
+      renderProbeScreen(goalId);
+    }
+  } else if (h.indexOf("#/student/") === 0) { 
+    loadProfile(h.slice("#/student/".length)); 
+  } else { 
+    loadCaseload().then(renderCaseload); 
+  } 
+}
 
 function signIn() { const email = document.getElementById("f_email").value.trim(); if (!email) { alert("Type your email first."); return; } sb.auth.signInWithOtp({ email: email, options: { shouldCreateUser: true, emailRedirectTo: "https://www.cbmpilot.org" } }).then(function (res) { if (res.error) alert(res.error.message); else alert("Check your inbox - click the link to sign in."); }); }
 function signOut() { sb.auth.signOut(); }
