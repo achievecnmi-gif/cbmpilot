@@ -77,6 +77,7 @@
   .mini { font-size: 12px; color: #7a7365; }
   .logrow { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #efe7d6; font-size: 13px; align-items: center; }
   .logrow .dellog { color: #d9534f; cursor: pointer; font-weight: 700; margin-left: 10px; font-size: 15px; }
+  .logrow .editlog { color: #2f6fb0; cursor: pointer; font-weight: 700; margin-left: 10px; font-size: 14px; }
   .overlay { position: fixed; inset: 0; background: rgba(15,58,46,0.35); display: none; align-items: center; justify-content: center; z-index: 50; }
   .overlay.open { display: flex; }
   .modal { background: #faf6ee; border-radius: 14px; padding: 26px; width: 440px; border: 1px solid #e6ddc9; max-height: 90vh; overflow: auto; }
@@ -92,6 +93,19 @@
   .loading { padding: 60px; text-align: center; color: #7a7365; }
   .hint { font-size: 12px; color: #b07a1e; background: #fbf0d8; padding: 8px 10px; border-radius: 8px; margin-bottom: 12px; }
   .mandate-card { border: 1px solid #e6ddc9; border-radius: 10px; padding: 16px; margin-bottom: 12px; background: #fffdf8; }
+  .chip-row { display: flex; gap: 8px; margin-bottom: 12px; }
+  .cal-box { border: 1px solid #e6ddc9; border-radius: 10px; padding: 12px; background: #fffdf8; }
+  .cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .cal-title { font-weight: 700; color: #1c4d40; }
+  .cal-dow { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 11px; color: #7a7365; margin-bottom: 4px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+  .cal-cell { padding: 8px 0; text-align: center; font-size: 13px; border-radius: 6px; cursor: pointer; }
+  .cal-cell:hover { background: #f1ece1; }
+  .cal-cell.empty { cursor: default; }
+  .cal-cell.today { border: 1px solid #e0861e; }
+  .cal-cell.sel-start, .cal-cell.sel-end { background: #16463a; color: #fff; font-weight: 700; }
+  .cal-cell.in-range { background: #e3f1ea; }
+  .cal-label { margin-top: 10px; font-size: 13px; color: #7a7365; text-align: center; }
   .probe-shell { display: flex; flex-direction: column; height: 100vh; background: #fff; }
   .probe-header { background: #0f3a2e; color: #fff; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid #e0861e; }
   .probe-header h2 { font-size: 18px; font-weight: 700; }
@@ -170,6 +184,7 @@ let curGoals = [];
 let curMandates = [];
 let curLogs = [];
 let curResults = [];
+let calPick = { start: null, end: null, vy: 0, vm: 0 };
 let probeState = { goalId: null, words: [], errors: new Set(), timeLeft: 60, timerId: null, isRunning: false, totalWords: 0, stopIndex: -1, mode: 'error', endTime: null };
 let mathState = { goalId: null, skill: 'single_add', problems: [], errors: new Set(), timeLeft: 120, timerId: null, isRunning: false, stopIndex: -1, mode: 'error', gradingEnabled: false, endTime: null };
 const app = document.getElementById("app");
@@ -249,7 +264,10 @@ function renderProfile() {
       const statusIcon = pctWeek >= 100 ? '<span style="color:#1c7a5a;font-weight:700">On track</span>' : (pctWeek >= 50 ? '<span style="color:#b07a1e;font-weight:700">In progress</span>' : '<span style="color:#d9534f;font-weight:700">Behind</span>');
       let logRows = "";
       const recent = curLogs.filter(function (l) { return l.mandate_id === m.id; }).slice().sort(function (a, b) { return a.log_date < b.log_date ? 1 : -1; }).slice(0, 6);
-      for (const l of recent) { logRows += '<div class="logrow"><span>' + esc(l.log_date) + '</span><span>' + esc(l.minutes_delivered) + ' min' + (l.notes ? ' &middot; ' + esc(l.notes) : '') + '<span class="dellog" data-dellog="' + l.id + '" title="Delete this log">&times;</span></span></div>'; }
+      for (const l of recent) {
+        const zeroMin = (Number(l.minutes_delivered) || 0) === 0;
+        logRows += '<div class="logrow"><span>' + esc(l.log_date) + (zeroMin ? ' <span class="pill amber">add time</span>' : '') + '</span><span>' + esc(l.minutes_delivered) + ' min' + (l.notes ? ' &middot; ' + esc(l.notes) : '') + '<span class="editlog" data-editlog="' + l.id + '" title="Edit this log">&#9998;</span><span class="dellog" data-dellog="' + l.id + '" title="Delete this log">&times;</span></span></div>';
+      }
       complianceHtml += '<div class="mandate-card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px"><div><div style="font-weight:700;color:#1c4d40;font-size:15px">' + esc(m.service_type) + '</div><div class="mini">' + esc(m.minutes_per_week) + ' min/wk &middot; ' + esc(m.frequency) + ' days/wk &middot; ' + statusIcon + '</div></div><div style="display:flex;gap:8px"><button class="btn sm primary" data-logmandate="' + m.id + '">+ Log session</button><button class="btn sm" data-editmandate="' + m.id + '">Edit</button><button class="btn sm" data-repmandate="' + m.id + '">Print report</button><button class="btn sm" data-delmandate="' + m.id + '">Delete</button></div></div><div style="font-size:18px;font-weight:800;color:#1c4d40;margin:8px 0">' + weekMin + ' / ' + esc(m.minutes_per_week) + ' min this week</div><div class="weekbar"><span style="width:' + pctWeek + '%"></span></div><div style="margin-top:10px">' + (logRows || '<div class="mini">No sessions logged yet.</div>') + '</div></div>';
     }
     complianceHtml += '<button class="btn sm" id="btnAddMandate" style="margin-top:4px">+ Add another mandate</button>';
@@ -265,28 +283,65 @@ function renderProfile() {
   for (const b of document.querySelectorAll("[data-editmandate]")) { b.onclick = function () { openMandateEditModal(b.dataset.editmandate); }; }
   for (const b of document.querySelectorAll("[data-repmandate]")) { b.onclick = function () { openComplianceModal('student', b.dataset.repmandate); }; }
   for (const b of document.querySelectorAll("[data-delmandate]")) { b.onclick = function () { deleteMandate(b.dataset.delmandate); }; }
+  for (const b of document.querySelectorAll("[data-editlog]")) { b.onclick = function (e) { e.stopPropagation(); openLogEditModal(b.dataset.editlog); }; }
   for (const b of document.querySelectorAll("[data-dellog]")) { b.onclick = function (e) { e.stopPropagation(); deleteLog(b.dataset.dellog); }; }
 }
-function openComplianceModal(mode, refId) {
-  openModal('<h3>Compliance report</h3><div class="ctx">Choose the reporting period</div><div class="field"><label>Period</label><select id="rep_range"><option value="week">This week</option><option value="month">This month</option><option value="30">Last 30 days</option><option value="custom">Custom range</option></select></div><div class="row" id="rep_custom" style="display:none"><div class="field"><label>From</label><input id="rep_start" type="date"></div><div class="field"><label>To</label><input id="rep_end" type="date"></div></div><div class="actions"><button class="btn" id="m_cancel">Cancel</button><button class="btn primary" id="m_save">Generate report</button></div>');
-  document.getElementById("m_cancel").onclick = closeModal;
-  document.getElementById("rep_range").onchange = function () { document.getElementById("rep_custom").style.display = this.value === 'custom' ? 'flex' : 'none'; };
-  document.getElementById("m_save").onclick = function () {
-    const r = computeRange(document.getElementById("rep_range").value);
-    if (!r) { alert("Pick start and end dates."); return; }
-    closeModal();
-    if (mode === 'student') printStudentCompliance(refId, r.start, r.end, r.label);
-    else printCaseloadCompliance(r.start, r.end, r.label);
-  };
+function calGridHTML(vy, vm) {
+  const first = new Date(vy, vm, 1);
+  const startDow = first.getDay();
+  const daysInMonth = new Date(vy, vm + 1, 0).getDate();
+  let cells = "";
+  for (let i = 0; i < startDow; i++) cells += '<div class="cal-cell empty"></div>';
+  for (let d = 1; d <= daysInMonth; d++) {
+    const ds = fmt(new Date(vy, vm, d));
+    let cls = "cal-cell";
+    if (calPick.start === ds) cls += " sel-start";
+    if (calPick.end === ds) cls += " sel-end";
+    if (calPick.start && calPick.end && ds > calPick.start && ds < calPick.end) cls += " in-range";
+    if (ds === today()) cls += " today";
+    cells += '<div class="' + cls + '" data-date="' + ds + '">' + d + '</div>';
+  }
+  return '<div class="cal-grid">' + cells + '</div>';
 }
-function computeRange(kind) {
+function pickDate(ds) {
+  if (!calPick.start || (calPick.start && calPick.end)) { calPick.start = ds; calPick.end = null; }
+  else { if (ds < calPick.start) { calPick.end = calPick.start; calPick.start = ds; } else { calPick.end = ds; } }
+}
+function applyChip(kind) {
   const t = new Date();
-  if (kind === 'week') { const wr = weekRange(); return { start: wr.start, end: wr.end, label: 'Week of ' + wr.start }; }
-  if (kind === 'month') { const s = new Date(t.getFullYear(), t.getMonth(), 1); return { start: fmt(s), end: fmt(t), label: 'Month of ' + t.toLocaleString('default', { month: 'long' }) + ' ' + t.getFullYear() }; }
-  if (kind === '30') { const s = new Date(t); s.setDate(s.getDate() - 29); return { start: fmt(s), end: fmt(t), label: 'Last 30 days' }; }
-  const a = document.getElementById("rep_start").value; const b = document.getElementById("rep_end").value;
-  if (!a || !b) return null;
-  return { start: a, end: b, label: a + ' to ' + b };
+  if (kind === 'week') { const wr = weekRange(); calPick.start = wr.start; calPick.end = wr.end; }
+  else if (kind === 'month') { calPick.start = fmt(new Date(t.getFullYear(), t.getMonth(), 1)); calPick.end = fmt(t); }
+  else if (kind === '30') { const s = new Date(t); s.setDate(s.getDate() - 29); calPick.start = fmt(s); calPick.end = fmt(t); }
+}
+function openComplianceModal(mode, refId) {
+  const now = new Date();
+  calPick = { start: null, end: null, vy: now.getFullYear(), vm: now.getMonth() };
+  drawCalModal(mode, refId);
+}
+function drawCalModal(mode, refId) {
+  const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  let label = "Pick a start date, then an end date";
+  if (calPick.start && calPick.end) label = calPick.start + " to " + calPick.end;
+  else if (calPick.start) label = "Start: " + calPick.start + " - now pick the end date";
+  openModal('<h3>Compliance report</h3><div class="ctx">Quick period or pick exact dates below</div>' +
+    '<div class="chip-row"><button class="btn sm" data-chip="week">This week</button><button class="btn sm" data-chip="month">This month</button><button class="btn sm" data-chip="30">Last 30 days</button></div>' +
+    '<div class="cal-box"><div class="cal-head"><button class="btn sm" id="calPrev">&lsaquo;</button><div class="cal-title">' + monthNames[calPick.vm] + ' ' + calPick.vy + '</div><button class="btn sm" id="calNext">&rsaquo;</button></div>' +
+    '<div class="cal-dow"><div>Su</div><div>Mo</div><div>Tu</div><div>We</div><div>Th</div><div>Fr</div><div>Sa</div></div>' +
+    calGridHTML(calPick.vy, calPick.vm) +
+    '<div class="cal-label" id="calLabel">' + label + '</div></div>' +
+    '<div class="actions"><button class="btn" id="m_cancel">Cancel</button><button class="btn primary" id="m_save">Generate report</button></div>');
+  document.getElementById("m_cancel").onclick = closeModal;
+  document.getElementById("calPrev").onclick = function () { calPick.vm--; if (calPick.vm < 0) { calPick.vm = 11; calPick.vy--; } drawCalModal(mode, refId); };
+  document.getElementById("calNext").onclick = function () { calPick.vm++; if (calPick.vm > 11) { calPick.vm = 0; calPick.vy++; } drawCalModal(mode, refId); };
+  for (const c of document.querySelectorAll("[data-chip]")) { c.onclick = function () { applyChip(c.dataset.chip); drawCalModal(mode, refId); }; }
+  for (const d of document.querySelectorAll(".cal-cell[data-date]")) { d.onclick = function () { pickDate(d.dataset.date); drawCalModal(mode, refId); }; }
+  document.getElementById("m_save").onclick = function () {
+    if (!calPick.start || !calPick.end) { alert("Pick a start and end date (or tap a quick period)."); return; }
+    closeModal();
+    const lbl = calPick.start + " to " + calPick.end;
+    if (mode === 'student') printStudentCompliance(refId, calPick.start, calPick.end, lbl);
+    else printCaseloadCompliance(calPick.start, calPick.end, lbl);
+  };
 }
 function periodWeeks(start, end) {
   const days = Math.round((new Date(end) - new Date(start)) / 86400000) + 1;
@@ -593,8 +648,7 @@ async function autoLogProbe(subject, scoreLabel) {
   if (!kw) return;
   const m = curMandates.find(function (x) { return String(x.service_type).toUpperCase().indexOf(kw) >= 0; });
   if (!m) return;
-  const mins = Math.round(Number(m.minutes_per_week) / (Number(m.frequency) || 1));
-  await sb.from("service_logs").insert({ student_id: curStudent.id, mandate_id: m.id, log_date: today(), minutes_delivered: mins, notes: "Auto-logged: " + subject + " probe (" + scoreLabel + ")" });
+  await sb.from("service_logs").insert({ student_id: curStudent.id, mandate_id: m.id, log_date: today(), minutes_delivered: 0, notes: "Auto-logged: " + subject + " probe (" + scoreLabel + ") - add session minutes" });
 }
 function openModal(html) { modalBox.innerHTML = html; overlay.classList.add("open"); }
 function closeModal() { overlay.classList.remove("open"); }
@@ -653,6 +707,27 @@ async function saveLog(mandateId) {
   const date = document.getElementById("l_date").value; const min = document.getElementById("l_min").value.trim(); const note = document.getElementById("l_note").value.trim();
   if (!date || !min) { alert("Date and minutes are required."); return; }
   const res = await sb.from("service_logs").insert({ student_id: curStudent.id, mandate_id: mandateId, log_date: date, minutes_delivered: Number(min), notes: note || null });
+  if (res.error) { alert("Save failed: " + res.error.message); return; }
+  closeModal(); await loadProfile(curStudent.id);
+}
+function openLogEditModal(logId) {
+  const l = curLogs.find(function (x) { return x.id === logId; });
+  if (!l) { alert("Log not found."); return; }
+  let mandOpts = "";
+  for (const m of curMandates) { mandOpts += '<option value="' + m.id + '"' + (m.id === l.mandate_id ? ' selected' : '') + '>' + esc(m.service_type) + '</option>'; }
+  openModal('<h3>Edit session log</h3><div class="ctx">Originally ' + esc(l.log_date) + '</div><div class="field"><label>Service / mandate</label><select id="l_mandate">' + mandOpts + '</select></div><div class="row"><div class="field"><label>Date</label><input id="l_date" type="date" value="' + esc(l.log_date) + '"></div><div class="field"><label>Minutes</label><input id="l_min" type="number" value="' + esc(l.minutes_delivered) + '"></div></div><div class="field"><label>Note</label><textarea id="l_note" rows="3">' + esc(l.notes || "") + '</textarea></div><div class="actions"><button class="btn" id="m_cancel">Cancel</button><button class="btn primary" id="m_save">Update log</button></div>');
+  document.getElementById("m_cancel").onclick = closeModal;
+  const noteEl = document.getElementById("l_note");
+  noteEl.oninput = function () { this.style.height = "auto"; this.style.height = (this.scrollHeight + 2) + "px"; };
+  document.getElementById("m_save").onclick = function () { updateLog(logId); };
+}
+async function updateLog(logId) {
+  const mandateId = document.getElementById("l_mandate").value;
+  const date = document.getElementById("l_date").value;
+  const min = document.getElementById("l_min").value.trim();
+  const note = document.getElementById("l_note").value.trim();
+  if (!date || !min) { alert("Date and minutes are required."); return; }
+  const res = await sb.from("service_logs").update({ mandate_id: mandateId, log_date: date, minutes_delivered: Number(min), notes: note || null }).eq("id", logId);
   if (res.error) { alert("Save failed: " + res.error.message); return; }
   closeModal(); await loadProfile(curStudent.id);
 }
