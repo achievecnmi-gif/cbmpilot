@@ -338,8 +338,9 @@ function toggleTimer() {
     btn.textContent = "Pause Timer";
     btn.classList.add("running");
     document.getElementById("btnMarkStop").style.display = "none";
+    probeState.endTime = Date.now() + (probeState.timeLeft * 1000);
     probeState.timerId = setInterval(() => {
-      probeState.timeLeft--;
+      probeState.timeLeft = Math.max(0, Math.ceil((probeState.endTime - Date.now()) / 1000));
       updateTimerDisplay();
       if (probeState.timeLeft <= 0) {
         clearInterval(probeState.timerId);
@@ -349,7 +350,7 @@ function toggleTimer() {
         document.getElementById("btnMarkStop").textContent = "Mark Last Word Read";
         document.getElementById("btnMarkStop").style.opacity = "1";
       }
-    }, 1000);
+    }, 200);
   }
 }
 
