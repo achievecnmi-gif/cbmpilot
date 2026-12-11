@@ -534,11 +534,12 @@ function toggleMathTimer() {
       mathState.timeLeft--;
       updateMathTimerDisplay();
       if (mathState.timeLeft <= 0) {
-        clearInterval(mathState.timerId);
-        mathState.isRunning = false;
-        btn.style.display = "none";
-        renderMathUI(curGoals.find(x => x.id === mathState.goalId));
-      }
+  clearInterval(mathState.timerId);
+  mathState.isRunning = false;
+  mathState.gradingEnabled = true;
+  btn.style.display = "none";
+  renderMathUI(curGoals.find(x => x.id === mathState.goalId));
+}
     }, 1000);
   }
 }
