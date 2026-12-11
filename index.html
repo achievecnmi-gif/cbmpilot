@@ -498,8 +498,10 @@ if (mathState.gradingEnabled) {
     '</div>' +
   '</div>' +
   '<div class="print-area"><h1>Math Computation Probe</h1><p style="text-align:center;font-size:16px">Skill: ' + esc(mathState.skill.replace(/_/g, ' ').toUpperCase()) + '</p><div class="print-math-grid">' + 
-  mathState.problems.map((p, i) => '<div class="print-math-problem">' + (i+1) + ') ' + p.n1 + '<br>' + p.op + ' ' + p.n2 + '<br>____</div>').join('') + 
-  '</div><p style="margin-top:40px;font-size:14px">Student Name: _______________________ Date: ____________ Score: _______ / 25</p></div>';
+  mathState.problems.map((p, i) => '</div>' +
+'<div class="print-area"><h1>Math Computation Probe</h1><p style="text-align:center;font-size:16px">Skill: ' + esc(mathState.skill.replace(/_/g, ' ').toUpperCase()) + '</p><div class="print-math-grid">' + 
+mathState.problems.map((p, i) => '<div class="print-math-problem"><span class="prob-num">' + (i+1) + ')</span><div class="prob-text">' + p.n1 + '<br>' + p.op + ' ' + p.n2 + '<br>____</div></div>').join('') + 
+'</div><p style="margin-top:40px;font-size:14px">Student Name: _______________________ Date: ____________ Score: _______ / 25</p></div>';
 
   document.getElementById("backToProfile").onclick = () => { location.hash = "#/student/" + curStudent.id; };
   document.getElementById("btnStart").onclick = toggleMathTimer;
