@@ -715,9 +715,47 @@ function route() {
 function signIn() { const email = document.getElementById("f_email").value.trim(); if (!email) { alert("Type your email first."); return; } sb.auth.signInWithOtp({ email: email, options: { shouldCreateUser: true, emailRedirectTo: "https://www.cbmpilot.org" } }).then(function (res) { if (res.error) alert(res.error.message); else alert("Check your inbox - click the link to sign in."); }); }
 function signOut() { sb.auth.signOut(); }
 
-async function boot() { const { data } = await sb.auth.getSession(); session = data.session; if (session) { await bootstrapProfile(); route(); } else { renderSignIn(); } sb.auth.onAuthStateChange(async (_e, s) => { session = s; if (s) { await bootstrapProfile(); route(); } else { renderSignIn(); } }); }
-window.addEventListener("hashchange", route);
-boot();
+async function boot() {
+  try {
+    const { data, error } = await sb.auth.getSession();
+    if (error) {
+      console.error("Session error:", error);
+      renderSignIn();
+      return;
+    }
+    session = data.session;
+    
+    // Clean up the hash after magic link login
+    if (location.hash.indexOf("#access_token=") === 0 || location.hash.indexOf("#error=") === 0) {
+      history.replaceState(null, "", location.pathname);
+    }
+    
+    if (session) {
+      await bootstrapProfile();
+      // Force route to caseload after login
+      location.hash = "#/";
+    } else {
+      renderSignIn();
+    }
+    
+    sb.auth.onAuthStateChange(async (event, s) => {
+      session = s;
+      if (s) {
+        await bootstrapProfile();
+        if (location.hash === "#/" || location.hash === "" || location.hash.indexOf("#access_token=") === 0) {
+          location.hash = "#/";
+        } else {
+          route();
+        }
+      } else {
+        renderSignIn();
+      }
+    });
+  } catch (err) {
+    console.error("Boot error:", err);
+    renderSignIn();
+  }
+}
 </script>
 </body>
 </html>
