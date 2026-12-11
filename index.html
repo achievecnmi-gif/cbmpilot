@@ -467,7 +467,7 @@ function renderMathUI(g) {
   const timerStr = "02:00";
   const startBtnText = mathState.isRunning ? "Pause Timer" : "Start 2-Minute Timer";
   const startBtnClass = mathState.isRunning ? "start-btn running" : "start-btn";
-  const showMarkStop = !mathState.isRunning && mathState.timeLeft === 0 ? '<button class="start-btn mode-stop" id="btnMarkStop">Mark Last Problem</button>' : '';
+  const showMarkStop = mathState.gradingEnabled && mathState.stopIndex < 0 ? '<button class="start-btn mode-stop" id="btnMarkStop">Mark Last Problem</button>' : '';
 
   let instructionText = "Teacher view: Answers shown in green. Click problems student got WRONG (turn red).";
   if (mathState.stopIndex >= 0) instructionText = "Stop marked at Problem " + (mathState.stopIndex + 1) + ". Click any problems student got wrong.";
