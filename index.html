@@ -75,7 +75,8 @@
   .weekbar { height: 10px; background: #eceae4; border-radius: 6px; overflow: hidden; margin: 8px 0; }
   .weekbar span { display: block; height: 100%; background: #1c7a5a; }
   .mini { font-size: 12px; color: #7a7365; }
-  .logrow { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #efe7d6; font-size: 13px; }
+  .logrow { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #efe7d6; font-size: 13px; align-items: center; }
+  .logrow .dellog { color: #d9534f; cursor: pointer; font-weight: 700; margin-left: 10px; font-size: 15px; }
   .overlay { position: fixed; inset: 0; background: rgba(15,58,46,0.35); display: none; align-items: center; justify-content: center; z-index: 50; }
   .overlay.open { display: flex; }
   .modal { background: #faf6ee; border-radius: 14px; padding: 26px; width: 440px; border: 1px solid #e6ddc9; max-height: 90vh; overflow: auto; }
@@ -84,6 +85,7 @@
   .field { margin-bottom: 12px; }
   .field label { display: block; font-size: 12px; color: #7a7365; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.5px; }
   .field input, .field select { width: 100%; padding: 10px 12px; border: 1px solid #d8cfba; border-radius: 8px; font-size: 14px; background: #fff; }
+  .field textarea { width: 100%; padding: 10px 12px; border: 1px solid #d8cfba; border-radius: 8px; font-size: 14px; background: #fff; font-family: inherit; resize: vertical; min-height: 64px; line-height: 1.4; }
   .modal .row { display: flex; gap: 12px; }
   .modal .row .field { flex: 1; }
   .modal .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
@@ -246,9 +248,9 @@ function renderProfile() {
       const pctWeek = reqMin > 0 ? Math.min(100, (weekMin / reqMin) * 100) : 0;
       const statusIcon = pctWeek >= 100 ? '<span style="color:#1c7a5a;font-weight:700">On track</span>' : (pctWeek >= 50 ? '<span style="color:#b07a1e;font-weight:700">In progress</span>' : '<span style="color:#d9534f;font-weight:700">Behind</span>');
       let logRows = "";
-      const recent = curLogs.filter(function (l) { return l.mandate_id === m.id; }).slice().sort(function (a, b) { return a.log_date < b.log_date ? 1 : -1; }).slice(0, 4);
-      for (const l of recent) { logRows += '<div class="logrow"><span>' + esc(l.log_date) + '</span><span>' + esc(l.minutes_delivered) + ' min' + (l.notes ? ' &middot; ' + esc(l.notes) : '') + '</span></div>'; }
-      complianceHtml += '<div class="mandate-card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px"><div><div style="font-weight:700;color:#1c4d40;font-size:15px">' + esc(m.service_type) + '</div><div class="mini">' + esc(m.minutes_per_week) + ' min/wk &middot; ' + esc(m.frequency) + ' days/wk &middot; ' + statusIcon + '</div></div><div style="display:flex;gap:8px"><button class="btn sm primary" data-logmandate="' + m.id + '">+ Log session</button><button class="btn sm" data-repmandate="' + m.id + '">Print report</button><button class="btn sm" data-delmandate="' + m.id + '">Delete</button></div></div><div style="font-size:18px;font-weight:800;color:#1c4d40;margin:8px 0">' + weekMin + ' / ' + esc(m.minutes_per_week) + ' min this week</div><div class="weekbar"><span style="width:' + pctWeek + '%"></span></div><div style="margin-top:10px">' + (logRows || '<div class="mini">No sessions logged yet.</div>') + '</div></div>';
+      const recent = curLogs.filter(function (l) { return l.mandate_id === m.id; }).slice().sort(function (a, b) { return a.log_date < b.log_date ? 1 : -1; }).slice(0, 6);
+      for (const l of recent) { logRows += '<div class="logrow"><span>' + esc(l.log_date) + '</span><span>' + esc(l.minutes_delivered) + ' min' + (l.notes ? ' &middot; ' + esc(l.notes) : '') + '<span class="dellog" data-dellog="' + l.id + '" title="Delete this log">&times;</span></span></div>'; }
+      complianceHtml += '<div class="mandate-card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px"><div><div style="font-weight:700;color:#1c4d40;font-size:15px">' + esc(m.service_type) + '</div><div class="mini">' + esc(m.minutes_per_week) + ' min/wk &middot; ' + esc(m.frequency) + ' days/wk &middot; ' + statusIcon + '</div></div><div style="display:flex;gap:8px"><button class="btn sm primary" data-logmandate="' + m.id + '">+ Log session</button><button class="btn sm" data-editmandate="' + m.id + '">Edit</button><button class="btn sm" data-repmandate="' + m.id + '">Print report</button><button class="btn sm" data-delmandate="' + m.id + '">Delete</button></div></div><div style="font-size:18px;font-weight:800;color:#1c4d40;margin:8px 0">' + weekMin + ' / ' + esc(m.minutes_per_week) + ' min this week</div><div class="weekbar"><span style="width:' + pctWeek + '%"></span></div><div style="margin-top:10px">' + (logRows || '<div class="mini">No sessions logged yet.</div>') + '</div></div>';
     }
     complianceHtml += '<button class="btn sm" id="btnAddMandate" style="margin-top:4px">+ Add another mandate</button>';
   }
@@ -260,8 +262,10 @@ function renderProfile() {
   for (const b of document.querySelectorAll("[data-probe]")) { b.onclick = function () { location.hash = "#/probe/" + b.dataset.probe; }; }
   for (const b of document.querySelectorAll("[data-delgoal]")) { b.onclick = function () { deleteGoal(b.dataset.delgoal); }; }
   for (const b of document.querySelectorAll("[data-logmandate]")) { b.onclick = function () { openLogModal(b.dataset.logmandate); }; }
+  for (const b of document.querySelectorAll("[data-editmandate]")) { b.onclick = function () { openMandateEditModal(b.dataset.editmandate); }; }
   for (const b of document.querySelectorAll("[data-repmandate]")) { b.onclick = function () { openComplianceModal('student', b.dataset.repmandate); }; }
   for (const b of document.querySelectorAll("[data-delmandate]")) { b.onclick = function () { deleteMandate(b.dataset.delmandate); }; }
+  for (const b of document.querySelectorAll("[data-dellog]")) { b.onclick = function (e) { e.stopPropagation(); deleteLog(b.dataset.dellog); }; }
 }
 function openComplianceModal(mode, refId) {
   openModal('<h3>Compliance report</h3><div class="ctx">Choose the reporting period</div><div class="field"><label>Period</label><select id="rep_range"><option value="week">This week</option><option value="month">This month</option><option value="30">Last 30 days</option><option value="custom">Custom range</option></select></div><div class="row" id="rep_custom" style="display:none"><div class="field"><label>From</label><input id="rep_start" type="date"></div><div class="field"><label>To</label><input id="rep_end" type="date"></div></div><div class="actions"><button class="btn" id="m_cancel">Cancel</button><button class="btn primary" id="m_save">Generate report</button></div>');
@@ -438,6 +442,8 @@ async function saveProbeData(goalId) {
   const res = await sb.from("probe_results").insert({ student_id: curStudent.id, goal_id: goalId, test_date: today(), score: score, notes: "WCPM: " + score + " | Errors: " + errorsInRange + " | Stopped at word: " + (probeState.stopIndex + 1) });
   if (res.error) { alert("Save failed: " + res.error.message); return; }
   await sb.from("goals").update({ current_score: score }).eq("id", goalId);
+  const g = curGoals.find(function (x) { return x.id === goalId; });
+  if (g) await autoLogProbe(g.subject, score + " WCPM");
   alert("Probe saved! Score: " + score + " WCPM");
   location.hash = "#/student/" + curStudent.id;
 }
@@ -577,8 +583,18 @@ async function saveMathProbe(goalId) {
   const res = await sb.from("probe_results").insert({ student_id: curStudent.id, goal_id: goalId, test_date: today(), score: score, notes: "Math Skill: " + mathState.skill + " | Correct: " + score + " | Errors: " + errorsInRange + " | Stopped at problem: " + (mathState.stopIndex + 1) });
   if (res.error) { alert("Save failed: " + res.error.message); return; }
   await sb.from("goals").update({ current_score: score }).eq("id", goalId);
+  const g = curGoals.find(function (x) { return x.id === goalId; });
+  if (g) await autoLogProbe(g.subject, score + " correct");
   alert("Math Probe saved! Score: " + score + " / " + problemsAttempted);
   location.hash = "#/student/" + curStudent.id;
+}
+async function autoLogProbe(subject, scoreLabel) {
+  const kw = subject.indexOf("Math") === 0 ? "MATH" : (subject.indexOf("Read") === 0 ? "READ" : null);
+  if (!kw) return;
+  const m = curMandates.find(function (x) { return String(x.service_type).toUpperCase().indexOf(kw) >= 0; });
+  if (!m) return;
+  const mins = Math.round(Number(m.minutes_per_week) / (Number(m.frequency) || 1));
+  await sb.from("service_logs").insert({ student_id: curStudent.id, mandate_id: m.id, log_date: today(), minutes_delivered: mins, notes: "Auto-logged: " + subject + " probe (" + scoreLabel + ")" });
 }
 function openModal(html) { modalBox.innerHTML = html; overlay.classList.add("open"); }
 function closeModal() { overlay.classList.remove("open"); }
@@ -627,8 +643,10 @@ function openLogModal(mandateId) {
   const m = curMandates.find(function (x) { return x.id === mandateId; });
   if (!m) { alert("Mandate not found."); return; }
   const def = Math.round(Number(m.minutes_per_week) / (Number(m.frequency) || 1));
-  openModal('<h3>Log session</h3><div class="ctx">' + esc(m.service_type) + ' &middot; ' + esc(m.minutes_per_week) + ' min/wk</div><div class="row"><div class="field"><label>Date</label><input id="l_date" type="date" value="' + today() + '"></div><div class="field"><label>Minutes</label><input id="l_min" type="number" value="' + def + '"></div></div><div class="field"><label>Note (optional)</label><input id="l_note" placeholder="e.g. worked on main idea"></div><div class="actions"><button class="btn" id="m_cancel">Cancel</button><button class="btn primary" id="m_save">Save</button></div>');
+  openModal('<h3>Log session</h3><div class="ctx">' + esc(m.service_type) + ' &middot; ' + esc(m.minutes_per_week) + ' min/wk</div><div class="row"><div class="field"><label>Date</label><input id="l_date" type="date" value="' + today() + '"></div><div class="field"><label>Minutes</label><input id="l_min" type="number" value="' + def + '"></div></div><div class="field"><label>Note (optional)</label><textarea id="l_note" rows="3" placeholder="e.g. worked on main idea, used 2nd grade probe, student struggled with regrouping"></textarea></div><div class="actions"><button class="btn" id="m_cancel">Cancel</button><button class="btn primary" id="m_save">Save</button></div>');
   document.getElementById("m_cancel").onclick = closeModal;
+  const noteEl = document.getElementById("l_note");
+  noteEl.oninput = function () { this.style.height = "auto"; this.style.height = (this.scrollHeight + 2) + "px"; };
   document.getElementById("m_save").onclick = function () { saveLog(mandateId); };
 }
 async function saveLog(mandateId) {
@@ -637,6 +655,12 @@ async function saveLog(mandateId) {
   const res = await sb.from("service_logs").insert({ student_id: curStudent.id, mandate_id: mandateId, log_date: date, minutes_delivered: Number(min), notes: note || null });
   if (res.error) { alert("Save failed: " + res.error.message); return; }
   closeModal(); await loadProfile(curStudent.id);
+}
+async function deleteLog(id) {
+  if (!confirm("Delete this session log?")) return;
+  const res = await sb.from("service_logs").delete().eq("id", id);
+  if (res.error) { alert(res.error.message); return; }
+  await loadProfile(curStudent.id);
 }
 function openMandateModal() {
   openModal('<h3>Add service mandate</h3><div class="ctx">For ' + esc(curStudent.first_name) + ' ' + esc(curStudent.last_name) + '</div><div class="field"><label>Service type</label><input id="mn_service" placeholder="Reading Intervention"></div><div class="row"><div class="field"><label>Min / week</label><input id="mn_min" type="number" value="30"></div><div class="field"><label>Days / week</label><input id="mn_freq" type="number" value="3"></div></div><div class="actions"><button class="btn" id="m_cancel">Cancel</button><button class="btn primary" id="m_save">Save mandate</button></div>');
@@ -647,6 +671,20 @@ async function saveNewMandate() {
   const svc = document.getElementById("mn_service").value.trim(); const min = document.getElementById("mn_min").value.trim(); const freq = document.getElementById("mn_freq").value.trim();
   if (!svc || !min || !freq) { alert("Fill in service type, minutes, and days."); return; }
   const res = await sb.from("mandates").insert({ student_id: curStudent.id, service_type: svc, minutes_per_week: Number(min), frequency: Number(freq) });
+  if (res.error) { alert("Save failed: " + res.error.message); return; }
+  closeModal(); await loadProfile(curStudent.id);
+}
+function openMandateEditModal(id) {
+  const m = curMandates.find(function (x) { return x.id === id; });
+  if (!m) { alert("Mandate not found."); return; }
+  openModal('<h3>Edit mandate</h3><div class="ctx">' + esc(m.service_type) + '</div><div class="field"><label>Service type</label><input id="mn_service" value="' + esc(m.service_type) + '"></div><div class="row"><div class="field"><label>Min / week</label><input id="mn_min" type="number" value="' + esc(m.minutes_per_week) + '"></div><div class="field"><label>Days / week</label><input id="mn_freq" type="number" value="' + esc(m.frequency) + '"></div></div><div class="actions"><button class="btn" id="m_cancel">Cancel</button><button class="btn primary" id="m_save">Save changes</button></div>');
+  document.getElementById("m_cancel").onclick = closeModal;
+  document.getElementById("m_save").onclick = function () { updateMandate(id); };
+}
+async function updateMandate(id) {
+  const svc = document.getElementById("mn_service").value.trim(); const min = document.getElementById("mn_min").value.trim(); const freq = document.getElementById("mn_freq").value.trim();
+  if (!svc || !min || !freq) { alert("Fill in all fields."); return; }
+  const res = await sb.from("mandates").update({ service_type: svc, minutes_per_week: Number(min), frequency: Number(freq) }).eq("id", id);
   if (res.error) { alert("Save failed: " + res.error.message); return; }
   closeModal(); await loadProfile(curStudent.id);
 }
