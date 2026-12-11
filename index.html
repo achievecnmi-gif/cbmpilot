@@ -122,10 +122,22 @@
   .math-problem.stop-mark { border: 3px solid #2f6fb0; background: #e8f0fa; }
   .math-problem.stop-mark::after { content: "STOP"; position: absolute; top: 8px; right: 8px; font-size: 10px; color: #2f6fb0; font-weight: 700; }
   .math-instruction { text-align: center; font-size: 14px; color: #7a7365; margin-bottom: 20px; padding: 10px; background: #fbf0d8; border-radius: 8px; }
+  #reportPrint { display: none; }
+  .rep-table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 13px; }
+  .rep-table th, .rep-table td { border: 1px solid #999; padding: 6px 8px; text-align: left; }
+  .rep-table th { background: #eee; }
+  .rep-head { font-size: 22px; font-weight: 800; text-align: center; margin-bottom: 4px; }
+  .rep-sub { font-size: 13px; text-align: center; margin-bottom: 14px; }
+  .rep-meta { font-size: 13px; margin: 3px 0; }
+  .rep-sum { font-size: 15px; font-weight: 700; margin: 12px 0; }
+  .sig-row { display: flex; gap: 60px; margin-top: 60px; font-size: 13px; }
+  .sig-line { flex: 1; border-top: 1px solid #000; padding-top: 6px; }
   @media print {
     body * { visibility: hidden; }
     .print-area { visibility: visible !important; display: block !important; position: absolute; left: 0; top: 0; width: 100%; padding: 40px; }
     .print-area * { visibility: visible !important; }
+    #reportPrint { visibility: visible !important; display: block !important; position: absolute; left: 0; top: 0; width: 100%; padding: 40px; }
+    #reportPrint * { visibility: visible !important; }
     .no-print { display: none !important; }
   }
   .print-area { display: none; }
@@ -140,6 +152,7 @@
 <body>
 <div id="app"><div class="loading">Connecting to CBMPilot...</div></div>
 <div class="overlay" id="overlay"><div class="modal" id="modalBox"></div></div>
+<div id="reportPrint"></div>
 <script>
 const SUPA_URL = "https://uzraihdztcuywykmoodv.supabase.co";
 const SUPA_KEY = "sb_publishable_M5oXpskHjCMwpbF8HjhQlg_3NsqeWxj";
@@ -160,6 +173,7 @@ let mathState = { goalId: null, skill: 'single_add', problems: [], errors: new S
 const app = document.getElementById("app");
 const overlay = document.getElementById("overlay");
 const modalBox = document.getElementById("modalBox");
+const reportPrint = document.getElementById("reportPrint");
 function initials(f, l) { return ((f || "?").charAt(0) + (l || "?").charAt(0)).toUpperCase(); }
 function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 function fmt(d) { const y = d.getFullYear(); const m = String(d.getMonth() + 1).padStart(2, "0"); const dd = String(d.getDate()).padStart(2, "0"); return y + "-" + m + "-" + dd; }
@@ -174,11 +188,12 @@ function renderSignIn() {
 function sidebar(active) {
   const whoName = esc((profile && profile.full_name) || (session && session.user.email) || "");
   const whoAv = initials((profile && profile.full_name) || "", "");
-  return '<div class="sidebar"><div class="logo" style="margin:6px 4px 16px"><span class="sq">C</span><span class="name">CBMPilot</span></div><div class="nav-item' + (active === "caseload" ? " active" : "") + '" id="navCaseload"><span>&#128101;</span><div>Caseload<div class="sub">' + students.length + ' students</div></div></div><div class="nav-item"><span>&#128202;</span><div>Probes<div class="sub">Fluency / Math</div></div></div><div class="nav-item"><span>&#128203;</span><div>Compliance<div class="sub">Minutes log</div></div></div><div class="nav-item"><span>&#128196;</span><div>Reports<div class="sub">Print / parents</div></div></div><div class="nav-add" id="navAdd">+ New student</div><div class="side-foot"><div class="storage">CLOUD SYNC<div class="bar"><span></span></div>Live via Supabase &middot; any device</div><div class="who"><span class="av">' + whoAv + '</span><div>' + whoName + '</div></div><div class="signout" id="signout">Sign out</div></div></div>';
+  return '<div class="sidebar"><div class="logo" style="margin:6px 4px 16px"><span class="sq">C</span><span class="name">CBMPilot</span></div><div class="nav-item' + (active === "caseload" ? " active" : "") + '" id="navCaseload"><span>&#128101;</span><div>Caseload<div class="sub">' + students.length + ' students</div></div></div><div class="nav-item"><span>&#128202;</span><div>Probes<div class="sub">Fluency / Math</div></div></div><div class="nav-item"><span>&#128203;</span><div>Compliance<div class="sub">Minutes log</div></div></div><div class="nav-item" id="navReports"><span>&#128196;</span><div>Reports<div class="sub">Print / parents</div></div></div><div class="nav-add" id="navAdd">+ New student</div><div class="side-foot"><div class="storage">CLOUD SYNC<div class="bar"><span></span></div>Live via Supabase &middot; any device</div><div class="who"><span class="av">' + whoAv + '</span><div>' + whoName + '</div></div><div class="signout" id="signout">Sign out</div></div></div>';
 }
 function wireSidebar() {
   const nc = document.getElementById("navCaseload"); if (nc) nc.onclick = function () { location.hash = "#/"; };
   const na = document.getElementById("navAdd"); if (na) na.onclick = openStudentModal;
+  const nr = document.getElementById("navReports"); if (nr) nr.onclick = function () { openComplianceModal('caseload', null); };
   const so = document.getElementById("signout"); if (so) so.onclick = signOut;
 }
 function renderCaseload() {
@@ -196,11 +211,12 @@ function renderCaseload() {
       rows += '<tr data-id="' + s.id + '"><td><input type="checkbox"></td><td><div style="display:flex;gap:10px;align-items:center"><div class="who"><span class="av">' + initials(s.first_name, s.last_name) + '</span></div><div><div class="sname">' + esc(s.first_name) + ' ' + esc(s.last_name) + '</div><div class="ssub">' + school + '</div></div></div></td><td>Gr ' + esc(s.grade === 0 ? 'K' : s.grade || "-") + '</td><td><span class="pill blue">' + esc(s.eligibility || "-") + '</span></td><td>' + goalCell + '</td><td>' + ring(pct) + '</td><td class="acts">' + status + '</td></tr>';
     }
   }
-  app.innerHTML = '<div class="shell">' + sidebar("caseload") + '<div class="main"><div class="toprow"><div><h1>Your caseload</h1><div class="sub">Roster in &middot; goals &middot; 30-min compliance tracking &middot; printable reports</div></div><div class="topbtns"><button class="btn" id="btnImport">Import roster</button><button class="btn" id="btnExport">Export</button><button class="btn primary" id="btnNew">+ New student</button></div></div><div class="cards">' + card("&#128101;", "#e8f0fa", "#2f6fb0", onCaseload, "On caseload") + card("&#127919;", "#e3f1ea", "#1c7a5a", activeGoals, "Active goals") + card("&#9888;", "#fbf0d8", "#b07a1e", needsMandate, "Needs mandate") + card("&#10003;", "#e3f1ea", "#1c7a5a", 0, "Ready to print") + '</div><div class="tablewrap"><table><thead><tr><th></th><th>Student</th><th>Grade</th><th>Eligibility</th><th>Primary goal</th><th>Progress</th><th>Status</th></tr></thead><tbody>' + rows + '</tbody></table></div><div class="sub" style="margin-top:10px;font-size:12px;color:#8a8272">' + students.length + ' shown &middot; click a row to open the student profile</div></div></div>';
+  app.innerHTML = '<div class="shell">' + sidebar("caseload") + '<div class="main"><div class="toprow"><div><h1>Your caseload</h1><div class="sub">Roster in &middot; goals &middot; 30-min compliance tracking &middot; printable reports</div></div><div class="topbtns"><button class="btn" id="btnCompliance">Compliance report</button><button class="btn" id="btnImport">Import roster</button><button class="btn" id="btnExport">Export</button><button class="btn primary" id="btnNew">+ New student</button></div></div><div class="cards">' + card("&#128101;", "#e8f0fa", "#2f6fb0", onCaseload, "On caseload") + card("&#127919;", "#e3f1ea", "#1c7a5a", activeGoals, "Active goals") + card("&#9888;", "#fbf0d8", "#b07a1e", needsMandate, "Needs mandate") + card("&#10003;", "#e3f1ea", "#1c7a5a", 0, "Ready to print") + '</div><div class="tablewrap"><table><thead><tr><th></th><th>Student</th><th>Grade</th><th>Eligibility</th><th>Primary goal</th><th>Progress</th><th>Status</th></tr></thead><tbody>' + rows + '</tbody></table></div><div class="sub" style="margin-top:10px;font-size:12px;color:#8a8272">' + students.length + ' shown &middot; click a row to open the student profile</div></div></div>';
   wireSidebar();
   document.getElementById("btnNew").onclick = openStudentModal;
   document.getElementById("btnExport").onclick = exportRoster;
   document.getElementById("btnImport").onclick = importRoster;
+  document.getElementById("btnCompliance").onclick = function () { openComplianceModal('caseload', null); };
   for (const tr of document.querySelectorAll("tbody tr[data-id]")) { tr.onclick = function () { location.hash = "#/student/" + tr.dataset.id; }; }
 }
 function renderProfile() {
@@ -230,7 +246,7 @@ function renderProfile() {
       let logRows = "";
       const recent = curLogs.filter(function (l) { return l.mandate_id === m.id; }).slice().sort(function (a, b) { return a.log_date < b.log_date ? 1 : -1; }).slice(0, 4);
       for (const l of recent) { logRows += '<div class="logrow"><span>' + esc(l.log_date) + '</span><span>' + esc(l.minutes_delivered) + ' min' + (l.notes ? ' &middot; ' + esc(l.notes) : '') + '</span></div>'; }
-      complianceHtml += '<div class="mandate-card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px"><div><div style="font-weight:700;color:#1c4d40;font-size:15px">' + esc(m.service_type) + '</div><div class="mini">' + esc(m.minutes_per_week) + ' min/wk &middot; ' + esc(m.frequency) + ' days/wk &middot; ' + statusIcon + '</div></div><div style="display:flex;gap:8px"><button class="btn sm primary" data-logmandate="' + m.id + '">+ Log session</button><button class="btn sm" data-delmandate="' + m.id + '">Delete</button></div></div><div style="font-size:18px;font-weight:800;color:#1c4d40;margin:8px 0">' + weekMin + ' / ' + esc(m.minutes_per_week) + ' min this week</div><div class="weekbar"><span style="width:' + pctWeek + '%"></span></div><div style="margin-top:10px">' + (logRows || '<div class="mini">No sessions logged yet.</div>') + '</div></div>';
+      complianceHtml += '<div class="mandate-card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px"><div><div style="font-weight:700;color:#1c4d40;font-size:15px">' + esc(m.service_type) + '</div><div class="mini">' + esc(m.minutes_per_week) + ' min/wk &middot; ' + esc(m.frequency) + ' days/wk &middot; ' + statusIcon + '</div></div><div style="display:flex;gap:8px"><button class="btn sm primary" data-logmandate="' + m.id + '">+ Log session</button><button class="btn sm" data-repmandate="' + m.id + '">Print report</button><button class="btn sm" data-delmandate="' + m.id + '">Delete</button></div></div><div style="font-size:18px;font-weight:800;color:#1c4d40;margin:8px 0">' + weekMin + ' / ' + esc(m.minutes_per_week) + ' min this week</div><div class="weekbar"><span style="width:' + pctWeek + '%"></span></div><div style="margin-top:10px">' + (logRows || '<div class="mini">No sessions logged yet.</div>') + '</div></div>';
     }
     complianceHtml += '<button class="btn sm" id="btnAddMandate" style="margin-top:4px">+ Add another mandate</button>';
   }
@@ -242,7 +258,79 @@ function renderProfile() {
   for (const b of document.querySelectorAll("[data-probe]")) { b.onclick = function () { location.hash = "#/probe/" + b.dataset.probe; }; }
   for (const b of document.querySelectorAll("[data-delgoal]")) { b.onclick = function () { deleteGoal(b.dataset.delgoal); }; }
   for (const b of document.querySelectorAll("[data-logmandate]")) { b.onclick = function () { openLogModal(b.dataset.logmandate); }; }
+  for (const b of document.querySelectorAll("[data-repmandate]")) { b.onclick = function () { openComplianceModal('student', b.dataset.repmandate); }; }
   for (const b of document.querySelectorAll("[data-delmandate]")) { b.onclick = function () { deleteMandate(b.dataset.delmandate); }; }
+}
+function openComplianceModal(mode, refId) {
+  openModal('<h3>Compliance report</h3><div class="ctx">Choose the reporting period</div><div class="field"><label>Period</label><select id="rep_range"><option value="week">This week</option><option value="month">This month</option><option value="30">Last 30 days</option><option value="custom">Custom range</option></select></div><div class="row" id="rep_custom" style="display:none"><div class="field"><label>From</label><input id="rep_start" type="date"></div><div class="field"><label>To</label><input id="rep_end" type="date"></div></div><div class="actions"><button class="btn" id="m_cancel">Cancel</button><button class="btn primary" id="m_save">Generate report</button></div>');
+  document.getElementById("m_cancel").onclick = closeModal;
+  document.getElementById("rep_range").onchange = function () { document.getElementById("rep_custom").style.display = this.value === 'custom' ? 'flex' : 'none'; };
+  document.getElementById("m_save").onclick = function () {
+    const r = computeRange(document.getElementById("rep_range").value);
+    if (!r) { alert("Pick start and end dates."); return; }
+    closeModal();
+    if (mode === 'student') printStudentCompliance(refId, r.start, r.end, r.label);
+    else printCaseloadCompliance(r.start, r.end, r.label);
+  };
+}
+function computeRange(kind) {
+  const t = new Date();
+  if (kind === 'week') { const wr = weekRange(); return { start: wr.start, end: wr.end, label: 'Week of ' + wr.start }; }
+  if (kind === 'month') { const s = new Date(t.getFullYear(), t.getMonth(), 1); return { start: fmt(s), end: fmt(t), label: 'Month of ' + t.toLocaleString('default', { month: 'long' }) + ' ' + t.getFullYear() }; }
+  if (kind === '30') { const s = new Date(t); s.setDate(s.getDate() - 29); return { start: fmt(s), end: fmt(t), label: 'Last 30 days' }; }
+  const a = document.getElementById("rep_start").value; const b = document.getElementById("rep_end").value;
+  if (!a || !b) return null;
+  return { start: a, end: b, label: a + ' to ' + b };
+}
+function periodWeeks(start, end) {
+  const days = Math.round((new Date(end) - new Date(start)) / 86400000) + 1;
+  return days / 7;
+}
+function printStudentCompliance(mandateId, start, end, label) {
+  const m = curMandates.find(function (x) { return x.id === mandateId; });
+  if (!m) { alert("Mandate not found."); return; }
+  const logs = curLogs.filter(function (x) { return x.mandate_id === mandateId && x.log_date >= start && x.log_date <= end; }).sort(function (a, b) { return a.log_date < b.log_date ? -1 : 1; });
+  const weeks = periodWeeks(start, end);
+  const mandated = Math.round(Number(m.minutes_per_week) * weeks);
+  const delivered = logs.reduce(function (a, l) { return a + (Number(l.minutes_delivered) || 0); }, 0);
+  const pct = mandated > 0 ? Math.round((delivered / mandated) * 100) : 0;
+  let rows = "";
+  for (const l of logs) { rows += '<tr><td>' + esc(l.log_date) + '</td><td>' + esc(l.minutes_delivered) + '</td><td>' + esc(l.notes || "") + '</td></tr>'; }
+  if (!rows) rows = '<tr><td colspan="3">No sessions logged in this period.</td></tr>';
+  const school = (profile && profile.school) ? esc(profile.school) : "";
+  reportPrint.innerHTML = '<div class="rep-head">Service Compliance Report</div><div class="rep-sub">' + esc(label) + '</div>' +
+    '<div class="rep-meta"><b>Student:</b> ' + esc(curStudent.first_name) + ' ' + esc(curStudent.last_name) + ' &middot; Gr ' + esc(curStudent.grade === 0 ? 'K' : curStudent.grade) + ' &middot; ' + esc(curStudent.eligibility || "") + '</div>' +
+    '<div class="rep-meta"><b>School:</b> ' + school + '</div>' +
+    '<div class="rep-meta"><b>Service:</b> ' + esc(m.service_type) + ' &middot; Mandate ' + esc(m.minutes_per_week) + ' min/wk, ' + esc(m.frequency) + ' days/wk</div>' +
+    '<div class="rep-sum">Mandated: ' + mandated + ' min &middot; Delivered: ' + delivered + ' min &middot; Compliance: ' + pct + '%</div>' +
+    '<table class="rep-table"><thead><tr><th>Date</th><th>Minutes</th><th>Note</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+    '<div class="sig-row"><div class="sig-line">Teacher signature / date</div><div class="sig-line">Administrator signature / date</div></div>';
+  window.print();
+}
+async function printCaseloadCompliance(start, end, label) {
+  const ids = students.map(function (s) { return s.id; });
+  if (!ids.length) { alert("No students on caseload."); return; }
+  const mres = await sb.from("mandates").select("*").in("student_id", ids);
+  const lres = await sb.from("service_logs").select("*").in("student_id", ids).gte("log_date", start).lte("log_date", end);
+  const mandates = mres.data || []; const logs = lres.data || [];
+  const weeks = periodWeeks(start, end);
+  let rows = "";
+  let behind = 0;
+  for (const md of mandates) {
+    const st = students.find(function (s) { return s.id === md.student_id; });
+    const delivered = logs.filter(function (x) { return x.mandate_id === md.id; }).reduce(function (a, x) { return a + (Number(x.minutes_delivered) || 0); }, 0);
+    const mandated = Math.round(Number(md.minutes_per_week) * weeks);
+    const pct = mandated > 0 ? Math.round((delivered / mandated) * 100) : 0;
+    const status = pct >= 100 ? "On track" : (pct >= 50 ? "In progress" : "Behind");
+    if (pct < 50) behind++;
+    rows += '<tr><td>' + esc(st ? st.first_name + " " + st.last_name : "") + '</td><td>' + esc(md.service_type) + '</td><td>' + mandated + '</td><td>' + delivered + '</td><td>' + pct + '%</td><td>' + status + '</td></tr>';
+  }
+  if (!rows) rows = '<tr><td colspan="6">No mandates on record.</td></tr>';
+  reportPrint.innerHTML = '<div class="rep-head">Caseload Compliance Summary</div><div class="rep-sub">' + esc(label) + '</div>' +
+    '<div class="rep-meta"><b>Teacher:</b> ' + esc((profile && profile.full_name) || "") + ' &middot; <b>Students:</b> ' + students.length + ' &middot; <b>Services behind:</b> ' + behind + '</div>' +
+    '<table class="rep-table"><thead><tr><th>Student</th><th>Service</th><th>Mandated min</th><th>Delivered min</th><th>%</th><th>Status</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+    '<div class="sig-row"><div class="sig-line">Teacher signature / date</div><div class="sig-line">Administrator signature / date</div></div>';
+  window.print();
 }
 function renderProbeScreen(goalId) {
   const g = curGoals.find(function (x) { return x.id === goalId; });
