@@ -556,10 +556,12 @@ function handleMathClick(idx, g) {
   if (mathState.mode === 'stop') {
     mathState.stopIndex = idx;
     mathState.mode = 'error';
-    document.getElementById("btnMarkStop").textContent = "Marked!";
+    const btn = document.getElementById("btnMarkStop");
+    if (btn) btn.textContent = "Marked!";
     document.body.style.cursor = "default";
     renderMathUI(g);
   } else {
+    if (!mathState.gradingEnabled) { return; }
     if (mathState.errors.has(idx)) mathState.errors.delete(idx);
     else mathState.errors.add(idx);
     renderMathUI(g);
