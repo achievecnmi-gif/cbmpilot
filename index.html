@@ -167,9 +167,6 @@
   .print-math-problem { font-size: 18px !important; font-family: "Courier New", monospace !important; font-weight: bold !important; text-align: right !important; border: 1px solid #ccc !important; padding: 8px 12px 8px 8px !important; border-radius: 6px !important; line-height: 1.4 !important; break-inside: avoid !important; page-break-inside: avoid !important; }
   .print-math-problem .prob-num { font-size: 10px !important; color: #666 !important; text-align: left !important; display: block !important; margin-bottom: 4px !important; }
   .print-math-problem .prob-text { display: block !important; }
-.goalcard .ring { flex: 0 0 40px; width: 40px; }
-.goalcard [data-probe] { min-width: 170px; text-align: center; }
-.goalcard [data-delgoal] { min-width: 76px; text-align: center; }
 </style>
 </head>
 <body>
@@ -208,6 +205,8 @@ function ring(pct) { const c = 2 * Math.PI * 16; const off = c - (c * Math.max(0
 function card(ic, bg, fg, num, lbl) { return '<div class="card"><div class="ic" style="background:' + bg + ';color:' + fg + '">' + ic + '</div><div><div class="num">' + num + '</div><div class="lbl">' + lbl + '</div></div></div>'; }
 function unitsFor(subject) { if (subject === "Reading Fluency") return "WCPM"; if (subject === "Reading Comprehension") return "% correct"; if (subject === "Math Computation") return "problems correct"; if (subject === "Math Fluency") return "problems correct"; if (subject === "Writing") return "words written"; return "points"; }
 function goalPct(g) { const target = Number(g.target_score) || 0; const cur = Number(g.current_score) || 0; const base = g.baseline != null ? Number(g.baseline) : 0; const span = target - base; if (span <= 0) return target > 0 ? (cur / target) * 100 : 0; return ((cur - base) / span) * 100; }
+function skillLabel(s) { if (s === 'single_add') return "Single-Digit Addition"; if (s === 'single_sub') return "Single-Digit Subtraction"; if (s === 'double_add') return "Double-Digit Addition"; if (s === 'double_sub') return "Double-Digit Subtraction"; if (s === 'double_add_regroup') return "Double-Digit Add (Regrouping)"; if (s === 'double_sub_regroup') return "Double-Digit Sub (Regrouping)"; return s; }
+function wordCountOf(text) { return text.trim().split(" ").length; }
 async function loadProbeBank() {
   if (probeBank.length) return;
   const res = await sb.from("probe_bank").select("*").order("grade_band").order("ge_score");
@@ -269,7 +268,9 @@ function renderProfile() {
       const lastRes = curResults.filter(function (r) { return r.goal_id === g.id; }).sort(function (a, b) { return a.test_date < b.test_date ? 1 : -1; })[0];
       const isMath = g.subject && g.subject.indexOf("Math") === 0;
       const btnLabel = isMath ? "Create Math Probe" : "Create Probe";
-      goalsHtml += '<div class="goalcard"><div style="flex:1"><div class="gtitle">' + esc(g.subject) + '</div><div class="gmeta">Target ' + esc(g.target_score) + ' ' + units + (g.baseline != null ? ' (from ' + esc(g.baseline) + ')' : '') + ' &middot; Current ' + (g.current_score == null ? "-" : esc(g.current_score) + ' ' + units) + ' &middot; Due ' + esc(g.deadline) + (lastRes ? ' &middot; Last test ' + esc(lastRes.test_date) : '') + '</div></div><div style="display:flex;gap:8px;align-items:center">' + ring(pct) + '<button class="btn sm orange" data-probe="' + g.id + '">' + btnLabel + '</button><button class="btn sm" data-delgoal="' + g.id + '">Delete</button></div></div>';
+      let lastSkill = "";
+      if (isMath && lastRes && lastRes.notes && lastRes.notes.indexOf("Math Skill: ") === 0) { const key = lastRes.notes.split(" | ")[0].replace("Math Skill: ", ""); lastSkill = ' &middot; Last skill: ' + esc(skillLabel(key)); }
+      goalsHtml += '<div class="goalcard"><div style="flex:1"><div class="gtitle">' + esc(g.subject) + '</div><div class="gmeta">Target ' + esc(g.target_score) + ' ' + units + (g.baseline != null ? ' (from ' + esc(g.baseline) + ')' : '') + ' &middot; Current ' + (g.current_score == null ? "-" : esc(g.current_score) + ' ' + units) + ' &middot; Due ' + esc(g.deadline) + (lastRes ? ' &middot; Last test ' + esc(lastRes.test_date) + lastSkill : '') + '</div></div><div style="display:flex;gap:8px;align-items:center">' + ring(pct) + '<button class="btn sm orange" data-probe="' + g.id + '">' + btnLabel + '</button><button class="btn sm" data-delgoal="' + g.id + '">Delete</button></div></div>';
     }
   }
   let complianceHtml = "";
@@ -433,8 +434,8 @@ async function renderProbeScreen(goalId) {
     let bandOpts = "";
     for (const b of bands) { bandOpts += '<option value="' + b + '"' + (b === probeState.band ? ' selected' : '') + '>' + (b === 0 ? 'K / Entry' : 'Grade ' + b) + '</option>'; }
     let passOpts = "";
-    for (const p of inBand) { passOpts += '<option value="' + p.id + '"' + (p.id === probeState.passageId ? ' selected' : '') + '>' + esc(p.title) + ' (GE ' + p.ge_score + ')</option>'; }
-    pickerHtml = '<div class="probe-picker no-print"><label>Grade level</label><select id="pickBand">' + bandOpts + '</select><label>Passage</label><select id="pickPassage">' + passOpts + '</select><span class="mini">Now testing: ' + esc(title) + ' &middot; GE ' + esc(ge) + '</span></div>';
+    for (const p of inBand) { passOpts += '<option value="' + p.id + '"' + (p.id === probeState.passageId ? ' selected' : '') + '>' + esc(p.title) + ' (GE ' + p.ge_score + ' &middot; ' + wordCountOf(p.body) + ' w)</option>'; }
+    pickerHtml = '<div class="probe-picker no-print"><label>Grade level</label><select id="pickBand">' + bandOpts + '</select><label>Passage</label><select id="pickPassage">' + passOpts + '</select><span class="mini">Now testing: ' + esc(title) + ' &middot; GE ' + esc(ge) + ' &middot; ' + wordCountOf(body) + ' words</span></div>';
   }
   probeState.passageBody = body;
   probeState.passageTitle = title;
@@ -450,7 +451,7 @@ async function renderProbeScreen(goalId) {
   if (probeState.timerId) clearInterval(probeState.timerId);
   let wordsHtml = "";
   for (let i = 0; i < probeState.words.length; i++) { wordsHtml += '<span class="word-btn" data-idx="' + i + '">' + esc(probeState.words[i]) + ' </span>'; }
-  app.innerHTML = '<div class="probe-shell no-print"><div class="probe-header"><div><button class="btn sm" id="backToProfile" style="background:transparent;color:#fff;border-color:#8fb6a6;margin-right:12px">&larr; Exit</button><h2>' + esc(curStudent.first_name) + ' ' + esc(curStudent.last_name) + ' &middot; ' + esc(g.subject) + '</h2></div><div class="probe-stats"><div class="stat-box"><div class="val" id="stat-wc">0</div><div class="lbl">Words Correct</div></div><div class="stat-box"><div class="val" id="stat-err">0</div><div class="lbl">Errors</div></div><div class="stat-box"><div class="val" id="stat-wcpm">0</div><div class="lbl">WCPM</div></div><div class="timer-display" id="timer-display">01:00</div></div></div><div class="probe-body">' + pickerHtml + '<div class="passage-text" id="passage-text">' + wordsHtml + '</div></div><div class="probe-footer"><button class="btn" id="btnPrint">Print Passage for Student</button><div style="display:flex;gap:10px"><button class="start-btn" id="btnStart">Start 60-Second Timer</button><button class="start-btn mode-stop" id="btnMarkStop" style="display:none">Mark Last Word Read</button><button class="btn primary" id="btnSaveFinish">Save &amp; Finish</button></div></div></div><div class="print-area"><h1>Reading Fluency Probe</h1><p style="text-align:center;font-size:14px;font-family:Arial,sans-serif">Grade Band ' + esc(probeState.band == null ? "-" : probeState.band) + ' &middot; ' + esc(title) + ' &middot; GE ' + esc(ge) + '</p><p>' + esc(body) + '</p><p style="margin-top:40px;font-size:14px">Student Name: _______________________ Date: ____________</p></div>';
+  app.innerHTML = '<div class="probe-shell no-print"><div class="probe-header"><div><button class="btn sm" id="backToProfile" style="background:transparent;color:#fff;border-color:#8fb6a6;margin-right:12px">&larr; Exit</button><h2>' + esc(curStudent.first_name) + ' ' + esc(curStudent.last_name) + ' &middot; ' + esc(g.subject) + '</h2></div><div class="probe-stats"><div class="stat-box"><div class="val" id="stat-wc">0</div><div class="lbl">Words Correct</div></div><div class="stat-box"><div class="val" id="stat-err">0</div><div class="lbl">Errors</div></div><div class="stat-box"><div class="val" id="stat-wcpm">0</div><div class="lbl">WCPM</div></div><div class="timer-display" id="timer-display">01:00</div></div></div><div class="probe-body">' + pickerHtml + '<div class="passage-text" id="passage-text">' + wordsHtml + '</div></div><div class="probe-footer"><button class="btn" id="btnPrint">Print Passage for Student</button><div style="display:flex;gap:10px"><button class="start-btn" id="btnStart">Start 60-Second Timer</button><button class="start-btn mode-stop" id="btnMarkStop" style="display:none">Mark Last Word Read</button><button class="btn primary" id="btnSaveFinish">Save &amp; Finish</button></div></div></div><div class="print-area"><h1>Reading Fluency Probe</h1><p style="text-align:center;font-size:14px;font-family:Arial,sans-serif">Grade Band ' + esc(probeState.band == null ? "-" : probeState.band) + ' &middot; ' + esc(title) + ' &middot; GE ' + esc(ge) + ' &middot; ' + wordCountOf(body) + ' words</p><p>' + esc(body) + '</p><p style="margin-top:40px;font-size:14px">Student Name: _______________________ Date: ____________</p></div>';
   document.getElementById("backToProfile").onclick = function () { location.hash = "#/student/" + curStudent.id; };
   document.getElementById("btnStart").onclick = toggleTimer;
   document.getElementById("btnMarkStop").onclick = enableStopMode;
@@ -481,7 +482,10 @@ function toggleTimer() {
     probeState.isRunning = true;
     btn.textContent = "Pause Timer";
     btn.classList.add("running");
-    document.getElementById("btnMarkStop").style.display = "none";
+    const ms = document.getElementById("btnMarkStop");
+    ms.style.display = "block";
+    ms.textContent = "Mark Last Word Read";
+    ms.style.opacity = "1";
     probeState.endTime = Date.now() + (probeState.timeLeft * 1000);
     probeState.timerId = setInterval(function () {
       probeState.timeLeft = Math.max(0, Math.ceil((probeState.endTime - Date.now()) / 1000));
@@ -540,12 +544,15 @@ async function saveProbeData(goalId) {
   let errorsInRange = 0;
   probeState.errors.forEach(function (errIdx) { if (errIdx < wordsAttempted) errorsInRange++; });
   const score = wordsAttempted - errorsInRange;
-  const res = await sb.from("probe_results").insert({ student_id: curStudent.id, goal_id: goalId, test_date: today(), score: score, notes: "WCPM: " + score + " | Errors: " + errorsInRange + " | Stopped at word: " + (probeState.stopIndex + 1) + " | Passage: " + probeState.passageTitle });
+  const ceiling = (probeState.stopIndex === probeState.totalWords - 1 && probeState.timeLeft > 0);
+  let noteText = "WCPM: " + score + " | Errors: " + errorsInRange + " | Stopped at word: " + (probeState.stopIndex + 1) + " | Passage: " + probeState.passageTitle;
+  if (ceiling) noteText += " | CEILING HIT: finished passage early - retest one band up";
+  const res = await sb.from("probe_results").insert({ student_id: curStudent.id, goal_id: goalId, test_date: today(), score: score, notes: noteText });
   if (res.error) { alert("Save failed: " + res.error.message); return; }
   await sb.from("goals").update({ current_score: score }).eq("id", goalId);
   const g = curGoals.find(function (x) { return x.id === goalId; });
   if (g) await autoLogProbe(g.subject, score + " WCPM");
-  alert("Probe saved! Score: " + score + " WCPM");
+  alert("Probe saved! Score: " + score + " WCPM" + (ceiling ? " - CEILING HIT: passage finished early, retest one band up." : ""));
   location.hash = "#/student/" + curStudent.id;
 }
 function generateMathProblems(skill) {
@@ -562,18 +569,21 @@ function generateMathProblems(skill) {
   }
   return problems;
 }
+function resetMathState() {
+  mathState.errors = new Set();
+  mathState.stopIndex = -1;
+  mathState.timeLeft = 120;
+  mathState.isRunning = false;
+  mathState.gradingEnabled = false;
+  mathState.endTime = null;
+  if (mathState.timerId) clearInterval(mathState.timerId);
+  mathState.timerId = null;
+}
 function renderMathProbeScreen(goalId) {
   const g = curGoals.find(function (x) { return x.id === goalId; });
   if (!g) { location.hash = "#/student/" + curStudent.id; return; }
   mathState.goalId = goalId;
-  mathState.errors = new Set();
-  mathState.timeLeft = 120;
-  mathState.isRunning = false;
-  mathState.stopIndex = -1;
-  mathState.mode = 'error';
-  mathState.gradingEnabled = false;
-  mathState.endTime = null;
-  if (mathState.timerId) clearInterval(mathState.timerId);
+  resetMathState();
   mathState.problems = generateMathProblems(mathState.skill);
   renderMathUI(g);
 }
@@ -588,6 +598,10 @@ function renderMathUI(g) {
     if (isStop) classes += ' stop-mark';
     gridHtml += '<div class="' + classes + '" data-idx="' + i + '"><div class="prob-num">Problem ' + (i + 1) + '</div><div class="prob-text">' + p.n1 + '<br>' + p.op + ' ' + p.n2 + '<br>____</div><div class="answer">=' + p.answer + '</div></div>';
   }
+  const skills = ['single_add', 'single_sub', 'double_add', 'double_sub', 'double_add_regroup', 'double_sub_regroup'];
+  let skillOpts = "";
+  for (const sk of skills) { skillOpts += '<option value="' + sk + '"' + (sk === mathState.skill ? ' selected' : '') + '>' + skillLabel(sk) + '</option>'; }
+  const pickerHtml = '<div class="probe-picker no-print"><label>Skill</label><select id="pickSkill">' + skillOpts + '</select><button class="btn sm" id="btnRegen">Regenerate</button><span class="mini">25 problems &middot; 2-minute timer</span></div>';
   const startBtnText = mathState.isRunning ? "Pause Timer" : "Start 2-Minute Timer";
   const startBtnClass = mathState.isRunning ? "start-btn running" : "start-btn";
   const showMarkStop = (mathState.gradingEnabled && mathState.stopIndex < 0) ? '<button class="start-btn mode-stop" id="btnMarkStop">Mark Last Problem</button>' : '';
@@ -596,11 +610,15 @@ function renderMathUI(g) {
     if (mathState.stopIndex >= 0) instructionText = "Stop marked at Problem " + (mathState.stopIndex + 1) + ". Click problems student got wrong.";
     else instructionText = "Timer stopped. Click 'Mark Last Problem' then click the last problem student attempted.";
   }
-  app.innerHTML = '<div class="probe-shell no-print"><div class="probe-header"><div><button class="btn sm" id="backToProfile" style="background:transparent;color:#fff;border-color:#8fb6a6;margin-right:12px">&larr; Exit</button><h2>' + esc(curStudent.first_name) + ' ' + esc(curStudent.last_name) + ' &middot; ' + esc(g.subject) + '</h2></div><div class="probe-stats"><div class="stat-box"><div class="val" id="stat-correct">25</div><div class="lbl">Problems Correct</div></div><div class="stat-box"><div class="val" id="stat-err">0</div><div class="lbl">Errors</div></div><div class="timer-display" id="timer-display">02:00</div></div></div><div class="probe-body"><div class="math-instruction">' + instructionText + '</div><div class="math-grid">' + gridHtml + '</div></div><div class="probe-footer"><button class="btn" id="btnPrint">Print Student Copy</button><div style="display:flex;gap:10px"><button class="' + startBtnClass + '" id="btnStart">' + startBtnText + '</button>' + showMarkStop + '<button class="btn primary" id="btnSaveFinish">Save &amp; Finish</button></div></div></div><div class="print-area"><h1>Math Computation Probe</h1><p style="text-align:center;font-size:16px">Skill: ' + esc(mathState.skill.replace(/_/g, ' ').toUpperCase()) + '</p><div class="print-math-grid">' + mathState.problems.map(function (p, i) { return '<div class="print-math-problem"><span class="prob-num">' + (i + 1) + ')</span><div class="prob-text">' + p.n1 + '<br>' + p.op + ' ' + p.n2 + '<br>____</div></div>'; }).join('') + '</div><p style="margin-top:40px;font-size:14px">Student Name: _______________________ Date: ____________ Score: _______ / 25</p></div>';
+  app.innerHTML = '<div class="probe-shell no-print"><div class="probe-header"><div><button class="btn sm" id="backToProfile" style="background:transparent;color:#fff;border-color:#8fb6a6;margin-right:12px">&larr; Exit</button><h2>' + esc(curStudent.first_name) + ' ' + esc(curStudent.last_name) + ' &middot; ' + esc(g.subject) + ' &middot; ' + esc(skillLabel(mathState.skill)) + '</h2></div><div class="probe-stats"><div class="stat-box"><div class="val" id="stat-correct">25</div><div class="lbl">Problems Correct</div></div><div class="stat-box"><div class="val" id="stat-err">0</div><div class="lbl">Errors</div></div><div class="timer-display" id="timer-display">02:00</div></div></div><div class="probe-body">' + pickerHtml + '<div class="math-instruction">' + instructionText + '</div><div class="math-grid">' + gridHtml + '</div></div><div class="probe-footer"><button class="btn" id="btnPrint">Print Student Copy</button><div style="display:flex;gap:10px"><button class="' + startBtnClass + '" id="btnStart">' + startBtnText + '</button>' + showMarkStop + '<button class="btn primary" id="btnSaveFinish">Save &amp; Finish</button></div></div></div><div class="print-area"><h1>Math Computation Probe</h1><p style="text-align:center;font-size:16px">Skill: ' + esc(skillLabel(mathState.skill)) + '</p><div class="print-math-grid">' + mathState.problems.map(function (p, i) { return '<div class="print-math-problem"><span class="prob-num">' + (i + 1) + ')</span><div class="prob-text">' + p.n1 + '<br>' + p.op + ' ' + p.n2 + '<br>____</div></div>'; }).join('') + '</div><p style="margin-top:40px;font-size:14px">Student Name: _______________________ Date: ____________ Score: _______ / 25</p></div>';
   document.getElementById("backToProfile").onclick = function () { location.hash = "#/student/" + curStudent.id; };
   document.getElementById("btnStart").onclick = toggleMathTimer;
   document.getElementById("btnSaveFinish").onclick = function () { saveMathProbe(goalId); };
   document.getElementById("btnPrint").onclick = function () { window.print(); };
+  const ps = document.getElementById("pickSkill");
+  if (ps) ps.onchange = function () { mathState.skill = this.value; resetMathState(); mathState.problems = generateMathProblems(mathState.skill); renderMathUI(g); };
+  const rg = document.getElementById("btnRegen");
+  if (rg) rg.onclick = function () { resetMathState(); mathState.problems = generateMathProblems(mathState.skill); renderMathUI(g); };
   const markStopBtn = document.getElementById("btnMarkStop");
   if (markStopBtn) markStopBtn.onclick = enableMathStopMode;
   for (const prob of document.querySelectorAll(".math-problem")) { prob.onclick = function () { handleMathClick(parseInt(prob.dataset.idx), g); }; }
@@ -686,7 +704,7 @@ async function saveMathProbe(goalId) {
   await sb.from("goals").update({ current_score: score }).eq("id", goalId);
   const g = curGoals.find(function (x) { return x.id === goalId; });
   if (g) await autoLogProbe(g.subject, score + " correct");
-  alert("Math Probe saved! Score: " + score + " / " + problemsAttempted);
+  alert("Math Probe saved! Score: " + score + " / " + problemsAttempted + " (" + skillLabel(mathState.skill) + ")");
   location.hash = "#/student/" + curStudent.id;
 }
 async function autoLogProbe(subject, scoreLabel) {
