@@ -1,0 +1,164 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f1ece1; color: #2a2a2a; }
+a { color: inherit; }
+.signin-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+.signin-card { background: #faf6ee; border: 1px solid #e6ddc9; border-radius: 14px; padding: 40px; width: 380px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.06); }
+.logo { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.logo .sq { width: 34px; height: 34px; border-radius: 8px; background: #e0861e; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; }
+.logo .name { font-size: 22px; font-weight: 800; color: #1c4d40; }
+.tag { font-size: 11px; letter-spacing: 1px; color: #7a7365; text-transform: uppercase; margin-bottom: 22px; }
+.email-input { width: 100%; padding: 12px 14px; border: 1px solid #d8cfba; border-radius: 10px; font-size: 15px; margin-bottom: 14px; background: #fff; }
+.email-btn { width: 100%; padding: 12px 16px; border-radius: 10px; border: none; background: #16463a; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+.email-btn:hover { background: #1c5a4a; }
+.shell { display: flex; min-height: 100vh; }
+.sidebar { width: 250px; background: #0f3a2e; color: #cfe3da; padding: 18px 14px; display: flex; flex-direction: column; gap: 6px; }
+.sidebar .logo .name { color: #fff; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 9px; cursor: pointer; font-size: 14px; color: #b9d3c8; }
+.nav-item.active { background: #16463a; color: #fff; }
+.nav-item .sub { font-size: 11px; color: #7fae9c; }
+.nav-add { margin-top: 8px; background: #e0861e; color: #1c1408; font-weight: 700; text-align: center; padding: 12px; border-radius: 9px; cursor: pointer; }
+.side-foot { margin-top: auto; }
+.storage { background: #0b2c23; border-radius: 9px; padding: 10px 12px; font-size: 11px; color: #8fb6a6; margin-bottom: 12px; }
+.storage .bar { height: 4px; background: #16463a; border-radius: 3px; margin: 6px 0; }
+.storage .bar span { display: block; height: 100%; width: 12%; background: #e0861e; border-radius: 3px; }
+.who { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #cfe3da; }
+.who .av { width: 30px; height: 30px; border-radius: 50%; background: #16463a; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.signout { margin-top: 10px; font-size: 12px; color: #8fb6a6; cursor: pointer; text-decoration: underline; }
+.main { flex: 1; padding: 26px 34px; }
+.toprow { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; }
+.toprow h1 { font-size: 26px; color: #1c4d40; font-weight: 800; }
+.toprow .sub { font-size: 13px; color: #7a7365; margin-top: 4px; }
+.topbtns { display: flex; gap: 10px; }
+.btn { padding: 10px 16px; border-radius: 9px; font-size: 14px; font-weight: 600; cursor: pointer; border: 1px solid #d8cfba; background: #faf6ee; color: #2a2a2a; }
+.btn.primary { background: #16463a; color: #fff; border-color: #16463a; }
+.btn.sm { padding: 7px 12px; font-size: 13px; }
+.btn.orange { background: #e0861e; color: #1c1408; border-color: #e0861e; }
+.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 22px; }
+.card { background: #faf6ee; border: 1px solid #e6ddc9; border-radius: 12px; padding: 18px; display: flex; align-items: center; gap: 14px; }
+.card .ic { width: 40px; height: 40px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+.card .num { font-size: 26px; font-weight: 800; color: #1c4d40; }
+.card .lbl { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #7a7365; }
+.tablewrap { background: #faf6ee; border: 1px solid #e6ddc9; border-radius: 12px; overflow: hidden; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+thead th { text-align: left; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #7a7365; padding: 14px 16px; border-bottom: 1px solid #e6ddc9; }
+tbody td { padding: 14px 16px; border-bottom: 1px solid #efe7d6; vertical-align: middle; }
+tbody tr:hover { background: #f3ecdd; cursor: pointer; }
+.sname { font-weight: 700; color: #1c4d40; }
+.ssub { font-size: 12px; color: #8a8272; }
+.pill { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+.pill.blue { background: #e8f0fa; color: #2f6fb0; }
+.pill.teal { background: #e3f1ea; color: #1c7a5a; }
+.pill.amber { background: #fbf0d8; color: #b07a1e; }
+.pill.grey { background: #eceae4; color: #6b665a; }
+.goalcell { font-size: 13px; color: #2a2a2a; }
+.goalcell .t { color: #7a7365; font-size: 12px; }
+.ring { transform: rotate(-90deg); }
+.ring .bg { fill: none; stroke: #e6ddc9; stroke-width: 4; }
+.ring .fg { fill: none; stroke: #1c7a5a; stroke-width: 4; stroke-linecap: round; }
+.ringtxt { font-size: 11px; fill: #1c4d40; font-weight: 700; }
+.acts { color: #8a8272; }
+.empty { padding: 40px; text-align: center; color: #7a7365; }
+.back { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #1c7a5a; cursor: pointer; margin-bottom: 14px; font-weight: 600; }
+.section { background: #faf6ee; border: 1px solid #e6ddc9; border-radius: 12px; padding: 20px; margin-bottom: 18px; }
+.section h2 { font-size: 16px; color: #1c4d40; margin-bottom: 14px; }
+.goalcard { border: 1px solid #e6ddc9; border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 14px; background: #fffdf8; }
+.goalcard .gmeta { font-size: 13px; color: #7a7365; margin-top: 4px; }
+.goalcard .gtitle { font-weight: 700; color: #1c4d40; font-size: 15px; }
+.goalcard .ring { flex: 0 0 40px; width: 40px; }
+.goalcard [data-probe] { min-width: 170px; text-align: center; }
+.goalcard [data-delgoal] { min-width: 76px; text-align: center; }
+.weekbar { height: 10px; background: #eceae4; border-radius: 6px; overflow: hidden; margin: 8px 0; }
+.weekbar span { display: block; height: 100%; background: #1c7a5a; }
+.mini { font-size: 12px; color: #7a7365; }
+.logrow { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #efe7d6; font-size: 13px; align-items: center; }
+.logrow .dellog { color: #d9534f; cursor: pointer; font-weight: 700; margin-left: 10px; font-size: 15px; }
+.logrow .editlog { color: #2f6fb0; cursor: pointer; font-weight: 700; margin-left: 10px; font-size: 14px; }
+.overlay { position: fixed; inset: 0; background: rgba(15,58,46,0.35); display: none; align-items: center; justify-content: center; z-index: 50; }
+.overlay.open { display: flex; }
+.modal { background: #faf6ee; border-radius: 14px; padding: 26px; width: 440px; border: 1px solid #e6ddc9; max-height: 90vh; overflow: auto; }
+.modal h3 { color: #1c4d40; margin-bottom: 6px; }
+.modal .ctx { font-size: 12px; color: #7a7365; margin-bottom: 16px; }
+.field { margin-bottom: 12px; }
+.field label { display: block; font-size: 12px; color: #7a7365; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.5px; }
+.field input, .field select { width: 100%; padding: 10px 12px; border: 1px solid #d8cfba; border-radius: 8px; font-size: 14px; background: #fff; }
+.field textarea { width: 100%; padding: 10px 12px; border: 1px solid #d8cfba; border-radius: 8px; font-size: 14px; background: #fff; font-family: inherit; resize: vertical; min-height: 64px; line-height: 1.4; }
+.modal .row { display: flex; gap: 12px; }
+.modal .row .field { flex: 1; }
+.modal .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+.loading { padding: 60px; text-align: center; color: #7a7365; }
+.hint { font-size: 12px; color: #b07a1e; background: #fbf0d8; padding: 8px 10px; border-radius: 8px; margin-bottom: 12px; }
+.mandate-card { border: 1px solid #e6ddc9; border-radius: 10px; padding: 16px; margin-bottom: 12px; background: #fffdf8; }
+.chip-row { display: flex; gap: 8px; margin-bottom: 12px; }
+.cal-box { border: 1px solid #e6ddc9; border-radius: 10px; padding: 12px; background: #fffdf8; }
+.cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.cal-title { font-weight: 700; color: #1c4d40; }
+.cal-dow { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 11px; color: #7a7365; margin-bottom: 4px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cal-cell { padding: 8px 0; text-align: center; font-size: 13px; border-radius: 6px; cursor: pointer; }
+.cal-cell:hover { background: #f1ece1; }
+.cal-cell.empty { cursor: default; }
+.cal-cell.today { border: 1px solid #e0861e; }
+.cal-cell.sel-start, .cal-cell.sel-end { background: #16463a; color: #fff; font-weight: 700; }
+.cal-cell.in-range { background: #e3f1ea; }
+.cal-label { margin-top: 10px; font-size: 13px; color: #7a7365; text-align: center; }
+.probe-shell { display: flex; flex-direction: column; height: 100vh; background: #fff; }
+.probe-header { background: #0f3a2e; color: #fff; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid #e0861e; }
+.probe-header h2 { font-size: 18px; font-weight: 700; }
+.probe-stats { display: flex; gap: 24px; align-items: center; }
+.stat-box { text-align: center; }
+.stat-box .val { font-size: 22px; font-weight: 800; color: #e0861e; }
+.stat-box .lbl { font-size: 10px; text-transform: uppercase; color: #8fb6a6; letter-spacing: 1px; }
+.timer-display { font-size: 28px; font-weight: 800; font-family: monospace; color: #fff; background: #16463a; padding: 6px 16px; border-radius: 8px; }
+.timer-display.urgent { color: #d9534f; animation: pulse 1s infinite; }
+@keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
+.probe-body { flex: 1; padding: 30px; overflow-y: auto; max-width: 900px; margin: 0 auto; width: 100%; }
+.probe-picker { display: flex; gap: 10px; align-items: center; margin: 0 auto 18px; max-width: 800px; padding: 10px 12px; background: #fbf0d8; border-radius: 8px; flex-wrap: wrap; }
+.probe-picker label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #7a7365; font-weight: 700; }
+.probe-picker select { padding: 6px 8px; border: 1px solid #d8cfba; border-radius: 6px; background: #fff; font-size: 13px; }
+.probe-picker .mini { margin-left: auto; }
+.passage-text { font-size: 20px; line-height: 2.4; color: #2a2a2a; font-family: Georgia, serif; }
+.word-btn { cursor: pointer; padding: 2px 4px; border-radius: 4px; transition: all 0.1s; border-bottom: 2px solid transparent; display: inline-block; }
+.word-btn:hover { background: #f1ece1; }
+.word-btn.error { background: #fde8e8; color: #d9534f; border-bottom: 2px solid #d9534f; text-decoration: line-through; }
+.word-btn.stop-mark { border-right: 4px solid #2f6fb0; font-weight: bold; background: #e8f0fa; }
+.probe-footer { background: #faf6ee; border-top: 1px solid #e6ddc9; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; }
+.start-btn { background: #1c7a5a; color: #fff; border: none; padding: 12px 32px; border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer; }
+.start-btn:hover { background: #145c43; }
+.start-btn.running { background: #d9534f; }
+.start-btn.mode-stop { background: #2f6fb0; }
+.math-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px; max-width: 800px; margin: 0 auto; }
+.math-problem { background: #fff; border: 2px solid #e6ddc9; border-radius: 12px; padding: 20px 10px; text-align: center; font-size: 28px; font-weight: 700; font-family: "Courier New", monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 140px; cursor: pointer; position: relative; transition: all 0.15s; }
+.math-problem:hover { background: #f1ece1; }
+.math-problem .prob-num { font-size: 12px; color: #8a8272; font-weight: 600; margin-bottom: 10px; align-self: flex-start; }
+.math-problem .prob-text { line-height: 1.4; text-align: right; padding-right: 25%; font-variant-numeric: tabular-nums; }
+.math-problem .answer { font-size: 11px; color: #1c7a5a; margin-top: 8px; font-weight: 600; }
+.math-problem.error { background: #fde8e8; border-color: #d9534f; }
+.math-problem.error .answer { color: #d9534f; text-decoration: line-through; }
+.math-problem.stop-mark { border: 3px solid #2f6fb0; background: #e8f0fa; }
+.math-problem.stop-mark::after { content: "STOP"; position: absolute; top: 8px; right: 8px; font-size: 10px; color: #2f6fb0; font-weight: 700; }
+.math-instruction { text-align: center; font-size: 14px; color: #7a7365; margin-bottom: 20px; padding: 10px; background: #fbf0d8; border-radius: 8px; }
+#reportPrint { display: none; }
+.rep-table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 13px; }
+.rep-table th, .rep-table td { border: 1px solid #999; padding: 6px 8px; text-align: left; }
+.rep-table th { background: #eee; }
+.rep-head { font-size: 22px; font-weight: 800; text-align: center; margin-bottom: 4px; }
+.rep-sub { font-size: 13px; text-align: center; margin-bottom: 14px; }
+.rep-meta { font-size: 13px; margin: 3px 0; }
+.rep-sum { font-size: 15px; font-weight: 700; margin: 12px 0; }
+.sig-row { display: flex; gap: 60px; margin-top: 60px; font-size: 13px; }
+.sig-line { flex: 1; border-top: 1px solid #000; padding-top: 6px; }
+@media print {
+  body * { visibility: hidden; }
+  .print-area { visibility: visible !important; display: block !important; position: absolute; left: 0; top: 0; width: 100%; padding: 40px; }
+  .print-area * { visibility: visible !important; }
+  #reportPrint { visibility: visible !important; display: block !important; position: absolute; left: 0; top: 0; width: 100%; padding: 40px; }
+  #reportPrint * { visibility: visible !important; }
+  .no-print { display: none !important; }
+}
+.print-area { display: none; }
+.print-area p { font-size: 24px !important; line-height: 2.5 !important; font-family: "Times New Roman", serif; color: #000; }
+.print-area h1 { font-size: 32px !important; margin-bottom: 30px !important; text-align: center; }
+.print-math-grid { display: grid !important; grid-template-columns: repeat(5, 1fr) !important; gap: 12px !important; margin-top: 30px; }
+.print-math-problem { font-size: 18px !important; font-family: "Courier New", monospace !important; font-weight: bold !important; text-align: right !important; border: 1px solid #ccc !important; padding: 8px 12px 8px 8px !important; border-radius: 6px !important; line-height: 1.4 !important; break-inside: avoid !important; page-break-inside: avoid !important; }
+.print-math-problem .prob-num { font-size: 10px !important; color: #666 !important; text-align: left !important; display: block !important; margin-bottom: 4px !important; }
+.print-math-problem .prob-text { display: block !important; }
