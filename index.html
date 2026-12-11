@@ -565,9 +565,15 @@ function handleMathClick(idx, g) {
     renderMathUI(g);
   } else {
     if (!mathState.gradingEnabled) { return; }
-    if (mathState.errors.has(idx)) mathState.errors.delete(idx);
-    else mathState.errors.add(idx);
-    renderMathUI(g);
+    const probEl = document.querySelector('.math-problem[data-idx="' + idx + '"]');
+    if (mathState.errors.has(idx)) {
+      mathState.errors.delete(idx);
+      probEl.classList.remove('error');
+    } else {
+      mathState.errors.add(idx);
+      probEl.classList.add('error');
+    }
+    updateMathStats();
   }
 }
 
