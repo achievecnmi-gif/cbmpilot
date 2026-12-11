@@ -205,7 +205,20 @@ function ring(pct) { const c = 2 * Math.PI * 16; const off = c - (c * Math.max(0
 function card(ic, bg, fg, num, lbl) { return '<div class="card"><div class="ic" style="background:' + bg + ';color:' + fg + '">' + ic + '</div><div><div class="num">' + num + '</div><div class="lbl">' + lbl + '</div></div></div>'; }
 function unitsFor(subject) { if (subject === "Reading Fluency") return "WCPM"; if (subject === "Reading Comprehension") return "% correct"; if (subject === "Math Computation") return "problems correct"; if (subject === "Math Fluency") return "problems correct"; if (subject === "Writing") return "words written"; return "points"; }
 function goalPct(g) { const target = Number(g.target_score) || 0; const cur = Number(g.current_score) || 0; const base = g.baseline != null ? Number(g.baseline) : 0; const span = target - base; if (span <= 0) return target > 0 ? (cur / target) * 100 : 0; return ((cur - base) / span) * 100; }
-function skillLabel(s) { if (s === 'single_add') return "Single-Digit Addition"; if (s === 'single_sub') return "Single-Digit Subtraction"; if (s === 'double_add') return "Double-Digit Addition"; if (s === 'double_sub') return "Double-Digit Subtraction"; if (s === 'double_add_regroup') return "Double-Digit Add (Regrouping)"; if (s === 'double_sub_regroup') return "Double-Digit Sub (Regrouping)"; return s; }
+function skillLabel(s) {
+  if (s === 'single_add') return "Single-Digit Addition";
+  if (s === 'single_sub') return "Single-Digit Subtraction";
+  if (s === 'double_add') return "2-Digit Addition";
+  if (s === 'double_sub') return "2-Digit Subtraction";
+  if (s === 'double_add_regroup') return "2-Digit Add (Regrouping)";
+  if (s === 'double_sub_regroup') return "2-Digit Sub (Regrouping)";
+  if (s === 'double_mix_regroup') return "2-Digit Add & Sub (Regrouping)";
+  if (s === 'triple_add_regroup') return "3-Digit Add (Regrouping)";
+  if (s === 'triple_sub_regroup') return "3-Digit Sub (Regrouping)";
+  if (s === 'triple_mix_regroup') return "3-Digit Add & Sub (Regrouping)";
+  if (s.indexOf('mult_') === 0) return "Multiplication - " + s.slice(5) + "s";
+  return s;
+}
 function wordCountOf(text) { return text.trim().split(" ").length; }
 async function loadProbeBank() {
   if (probeBank.length) return;
@@ -555,27 +568,27 @@ async function saveProbeData(goalId) {
   alert("Probe saved! Score: " + score + " WCPM" + (ceiling ? " - CEILING HIT: passage finished early, retest one band up." : ""));
   location.hash = "#/student/" + curStudent.id;
 }
+function ri(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+function genDoubleAddRegroup() { let a = ri(10, 89), b = ri(10, 99), g = 0; while ((a % 10) + (b % 10) < 10 && g < 200) { a = ri(10, 89); b = ri(10, 99); g++; } return { n1: a, n2: b, op: '+', answer: a + b }; }
+function genDoubleSubRegroup() { let a = ri(20, 99), b = ri(10, 99), g = 0; while ((a <= b || (a % 10) >= (b % 10)) && g < 200) { a = ri(20, 99); b = ri(10, 99); g++; } return { n1: a, n2: b, op: '-', answer: a - b }; }
+function genTripleAddRegroup() { let a = ri(100, 899), b = ri(100, 999), g = 0; while ((a % 10) + (b % 10) < 10 && g < 200) { a = ri(100, 899); b = ri(100, 999); g++; } return { n1: a, n2: b, op: '+', answer: a + b }; }
+function genTripleSubRegroup() { let a = ri(200, 999), b = ri(100, 999), g = 0; while ((a <= b || (a % 10) >= (b % 10)) && g < 200) { a = ri(200, 999); b = ri(100, 999); g++; } return { n1: a, n2: b, op: '-', answer: a - b }; }
 function generateMathProblems(skill) {
   let problems = [];
   for (let i = 0; i < 25; i++) {
-    let n1 = 0, n2 = 0, answer = 0, guard = 0;
-    if (skill === 'single_add') { n1 = Math.floor(Math.random() * 9) + 1; n2 = Math.floor(Math.random() * 9) + 1; answer = n1 + n2; }
-    else if (skill === 'single_sub') { n1 = Math.floor(Math.random() * 8) + 2; n2 = Math.floor(Math.random() * (n1 - 1)) + 1; answer = n1 - n2; }
-    else if (skill === 'double_add') { n1 = Math.floor(Math.random() * 90) + 10; n2 = Math.floor(Math.random() * 90) + 10; answer = n1 + n2; }
-    else if (skill === 'double_sub') { n1 = Math.floor(Math.random() * 80) + 20; n2 = Math.floor(Math.random() * (n1 - 10)) + 10; answer = n1 - n2; }
-    else if (skill === 'double_add_regroup') {
-      n1 = Math.floor(Math.random() * 80) + 10; n2 = Math.floor(Math.random() * 90) + 10;
-      guard = 0;
-      while ((n1 % 10) + (n2 % 10) < 10 && guard < 200) { n1 = Math.floor(Math.random() * 80) + 10; n2 = Math.floor(Math.random() * 90) + 10; guard++; }
-      answer = n1 + n2;
-    }
-    else if (skill === 'double_sub_regroup') {
-      n1 = Math.floor(Math.random() * 80) + 20; n2 = Math.floor(Math.random() * 90) + 10;
-      guard = 0;
-      while ((n1 <= n2 || (n1 % 10) >= (n2 % 10)) && guard < 200) { n1 = Math.floor(Math.random() * 80) + 20; n2 = Math.floor(Math.random() * 90) + 10; guard++; }
-      answer = n1 - n2;
-    }
-    problems.push({ id: i, n1: n1, n2: n2, op: skill.indexOf('sub') >= 0 ? '-' : '+', answer: answer });
+    let n1 = 0, n2 = 0, answer = 0, op = '+', guard = 0;
+    if (skill === 'single_add') { n1 = ri(1, 9); n2 = ri(1, 9); op = '+'; answer = n1 + n2; }
+    else if (skill === 'single_sub') { n1 = ri(2, 9); n2 = ri(1, n1 - 1); op = '-'; answer = n1 - n2; }
+    else if (skill === 'double_add') { n1 = ri(10, 99); n2 = ri(10, 99); op = '+'; answer = n1 + n2; }
+    else if (skill === 'double_sub') { n1 = ri(20, 99); n2 = ri(10, n1 - 1); op = '-'; answer = n1 - n2; }
+    else if (skill === 'double_add_regroup') { const r = genDoubleAddRegroup(); n1 = r.n1; n2 = r.n2; op = r.op; answer = r.answer; }
+    else if (skill === 'double_sub_regroup') { const r = genDoubleSubRegroup(); n1 = r.n1; n2 = r.n2; op = r.op; answer = r.answer; }
+    else if (skill === 'double_mix_regroup') { const r = (i % 2 === 0) ? genDoubleAddRegroup() : genDoubleSubRegroup(); n1 = r.n1; n2 = r.n2; op = r.op; answer = r.answer; }
+    else if (skill === 'triple_add_regroup') { const r = genTripleAddRegroup(); n1 = r.n1; n2 = r.n2; op = r.op; answer = r.answer; }
+    else if (skill === 'triple_sub_regroup') { const r = genTripleSubRegroup(); n1 = r.n1; n2 = r.n2; op = r.op; answer = r.answer; }
+    else if (skill === 'triple_mix_regroup') { const r = (i % 2 === 0) ? genTripleAddRegroup() : genTripleSubRegroup(); n1 = r.n1; n2 = r.n2; op = r.op; answer = r.answer; }
+    else if (skill.indexOf('mult_') === 0) { const k = Number(skill.slice(5)); n1 = k; n2 = ri(1, 10); op = '×'; answer = k * n2; }
+    problems.push({ id: i, n1: n1, n2: n2, op: op, answer: answer });
   }
   return problems;
 }
@@ -608,9 +621,18 @@ function renderMathUI(g) {
     if (isStop) classes += ' stop-mark';
     gridHtml += '<div class="' + classes + '" data-idx="' + i + '"><div class="prob-num">Problem ' + (i + 1) + '</div><div class="prob-text">' + p.n1 + '<br>' + p.op + ' ' + p.n2 + '<br>____</div><div class="answer">=' + p.answer + '</div></div>';
   }
-  const skills = ['single_add', 'single_sub', 'double_add', 'double_sub', 'double_add_regroup', 'double_sub_regroup'];
+  const skillGroups = [
+    { label: "1-Digit", items: ['single_add', 'single_sub'] },
+    { label: "2-Digit", items: ['double_add', 'double_sub', 'double_add_regroup', 'double_sub_regroup', 'double_mix_regroup'] },
+    { label: "3-Digit", items: ['triple_add_regroup', 'triple_sub_regroup', 'triple_mix_regroup'] },
+    { label: "Multiplication", items: ['mult_1', 'mult_2', 'mult_3', 'mult_4', 'mult_5', 'mult_6', 'mult_7', 'mult_8', 'mult_9', 'mult_10'] }
+  ];
   let skillOpts = "";
-  for (const sk of skills) { skillOpts += '<option value="' + sk + '"' + (sk === mathState.skill ? ' selected' : '') + '>' + skillLabel(sk) + '</option>'; }
+  for (const grp of skillGroups) {
+    skillOpts += '<optgroup label="' + grp.label + '">';
+    for (const sk of grp.items) { skillOpts += '<option value="' + sk + '"' + (sk === mathState.skill ? ' selected' : '') + '>' + skillLabel(sk) + '</option>'; }
+    skillOpts += '</optgroup>';
+  }
   const pickerHtml = '<div class="probe-picker no-print"><label>Skill</label><select id="pickSkill">' + skillOpts + '</select><button class="btn sm" id="btnRegen">Regenerate</button><span class="mini">25 problems &middot; 2-minute timer</span></div>';
   const startBtnText = mathState.isRunning ? "Pause Timer" : "Start 2-Minute Timer";
   const startBtnClass = mathState.isRunning ? "start-btn running" : "start-btn";
