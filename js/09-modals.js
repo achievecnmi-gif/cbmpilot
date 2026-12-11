@@ -60,6 +60,4 @@ function exportRoster() { const blob = new Blob([JSON.stringify(students, null, 
 
 function importRoster() { const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".json"; inp.onchange = async function (e) { const f = e.target.files[0]; if (!f) return; const text = await f.text(); let arr; try { arr = JSON.parse(text); } catch (err) { alert("Invalid JSON file."); return; } if (!Array.isArray(arr)) { alert("File must be a list of students."); return; } const rows = arr.map(function (s) { return { teacher_id: session.user.id, first_name: s.first_name || "Student", last_name: s.last_name || "", grade: s.grade || null, eligibility: s.eligibility || null }; }); const res = await sb.from("students").insert(rows); if (res.error) { alert("Import failed: " + res.error.message); return; } await loadCaseload(); renderCaseload(); }; inp.click(); }
 
-// ---------- STARTUP (must remain the last lines of the last JS file) ----------
-window.addEventListener("hashchange", route);
-boot();
+
