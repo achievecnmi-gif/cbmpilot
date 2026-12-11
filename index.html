@@ -133,8 +133,8 @@
   /* PRINT STYLES */
   @media print {
   body * { visibility: hidden; }
-  .print-area, .print-area * { visibility: visible; display: block !important; }
-  .print-area { position: absolute; left: 0; top: 0; width: 100%; padding: 40px; }
+  .print-area { visibility: visible !important; display: block !important; position: absolute; left: 0; top: 0; width: 100%; padding: 40px; }
+  .print-area * { visibility: visible !important; }
   .no-print { display: none !important; }
 }
 .print-area { display: none; }
@@ -142,7 +142,7 @@
 .print-area h1 { font-size: 32px !important; margin-bottom: 30px !important; text-align: center; }
 
 .print-math-grid { display: grid !important; grid-template-columns: repeat(4, 1fr) !important; gap: 30px !important; margin-top: 40px; }
-.print-math-problem { font-size: 22px !important; font-family: "Courier New", monospace !important; font-weight: bold !important; text-align: center !important; border: 1px solid #ccc !important; padding: 15px !important; border-radius: 8px !important; }
+.print-math-problem { font-size: 22px !important; font-family: "Courier New", monospace !important; font-weight: bold !important; text-align: center !important; border: 1px solid #ccc !important; padding: 15px !important; border-radius: 8px !important; line-height: 1.6 !important; }
 </style>
 </head>
 <body>
