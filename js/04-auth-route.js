@@ -40,6 +40,7 @@ async function boot() {
 }
 
 function route() {
+  if (session && profile && profile.onboarded === false) { showOnboardWizard(); return; }
   if (session && quotePendingToday()) { showQuoteGate(); return; }
   const h = location.hash || "#/";
   if (h.indexOf("#/probe/") === 0) {
