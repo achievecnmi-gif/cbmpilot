@@ -35,7 +35,7 @@ async function updateMandate(id) {
 }
 
 async function deleteMandate(id) {
-  if (!confirm("Delete this mandate? Existing session logs will remain.")) return;
+  if (!confirm("  if (!confirm("Delete this mandate? Its schedule blocks will also be deleted. Existing session logs will remain.")) return;")) return;
   const res = await sb.from("mandates").delete().eq("id", id);
   if (res.error) { alert(res.error.message); return; }
   await loadProfile(curStudent.id);
