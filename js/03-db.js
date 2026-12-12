@@ -49,5 +49,6 @@ async function loadProfile(id) {
   const m = await sb.from("mandates").select("*").eq("student_id", id).order("created_at"); curMandates = m.data || [];
   const l = await sb.from("service_logs").select("*").eq("student_id", id).order("log_date", { ascending: false }); curLogs = l.data || [];
   const r = await sb.from("probe_results").select("*").eq("student_id", id).order("test_date", { ascending: false }); curResults = r.data || [];
+  const sc = await sb.from("schedules").select("*").eq("student_id", id).order("start_time"); curSchedules = sc.data || [];
   renderProfile();
 }
