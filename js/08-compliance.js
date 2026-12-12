@@ -12,9 +12,10 @@ function openMandateModal() {
 async function saveNewMandate() {
   const svc = document.getElementById("mn_service").value.trim(); const min = document.getElementById("mn_min").value.trim(); const freq = document.getElementById("mn_freq").value.trim();
   if (!svc || !min || !freq) { alert("Fill in service type, minutes, and days."); return; }
-  const res = await sb.from("mandates").insert({ student_id: curStudent.id, service_type: svc, minutes_per_week: Number(min), frequency: Number(freq) });
+  const res = await sb.from("mandates").insert({ student_id: curStudent.id, service_type: svc, minutes_per_week: Number(min), frequency: Number(freq) }).select();
   if (res.error) { alert("Save failed: " + res.error.message); return; }
   closeModal(); await loadProfile(curStudent.id);
+  if (res.data && res.data.length) askSchedulePopup(res.data[0].id);
 }
 
 function openMandateEditModal(id) {
