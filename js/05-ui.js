@@ -1,5 +1,20 @@
 // js/05-ui.js
-// Sidebar, caseload dashboard, and student profile renderers
+// Sidebar, caseload dashboard, and student profile renderers.
+
+function sparkSVG(results) {
+  if (!results || results.length < 2) return "";
+  const vals = results.map(function (r) { return Number(r.score) || 0; });
+  const min = Math.min.apply(null, vals); const max = Math.max.apply(null, vals);
+  const span = (max - min) || 1;
+  const w = 70, h = 26, pad = 3;
+  let pts = [];
+  for (let i = 0; i < vals.length; i++) {
+    const x = pad + (i * (w - pad * 2)) / (vals.length - 1);
+    const y = h - pad - ((vals[i] - min) / span) * (h - pad * 2);
+    pts.push(x.toFixed(1) + "," + y.toFixed(1));
+  }
+  return '<svg class="spark" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '"><polyline points="' + pts.join(" ") + '" fill="none" stroke="#1c7a5a" stroke-width="2"></polyline></svg>';
+}
 
 function sidebar(active) {
   const whoName = esc((profile && profile.full_name) || (session && session.user.email) || "");
@@ -47,12 +62,18 @@ function renderProfile() {
   else {
     for (const g of curGoals) {
       const pct = goalPct(g); const units = g.units ? esc(g.units) : unitsFor(g.subject);
-      const lastRes = curResults.filter(function (r) { return r.goal_id === g.id; }).sort(function (a, b) { return a.test_date < b.test_date ? 1 : -1; })[0];
+      const goalRes = curResults.filter(function (r) { return r.goal_id === g.id; }).sort(function (a, b) { return a.test_date < b.test_date ? -1 : 1; });
+      const lastRes = goalRes.length ? goalRes[goalRes.length - 1] : null;
+      const spark = sparkSVG(goalRes);
       const isMath = g.subject && g.subject.indexOf("Math") === 0;
-      const btnLabel = "Create Probe";
+      const isProbeSubj = g.subject && (g.subject.indexOf("Read") === 0 || g.subject.indexOf("Math") === 0);
       let lastSkill = "";
       if (isMath && lastRes && lastRes.notes && lastRes.notes.indexOf("Math Skill: ") === 0) { const key = lastRes.notes.split(" | ")[0].replace("Math Skill: ", ""); lastSkill = ' &middot; Last skill: ' + esc(skillLabel(key)); }
-      goalsHtml += '<div class="goalcard"><div style="flex:1"><div class="gtitle">' + esc(g.subject) + '</div><div class="gmeta">Target ' + esc(g.target_score) + ' ' + units + (g.baseline != null ? ' (from ' + esc(g.baseline) + ')' : '') + ' &middot; Current ' + (g.current_score == null ? "-" : esc(g.current_score) + ' ' + units) + ' &middot; Due ' + esc(g.deadline) + (lastRes ? ' &middot; Last test ' + esc(lastRes.test_date) + lastSkill : '') + '</div></div><div style="display:flex;gap:8px;align-items:center">' + ring(pct) + '<button class="btn sm orange" data-probe="' + g.id + '">' + btnLabel + '</button><button class="btn sm" data-delgoal="' + g.id + '">Delete</button></div></div>';
+      const primaryBtn = isProbeSubj
+        ? '<button class="btn sm orange" data-probe="' + g.id + '">Create Probe</button>'
+        : '<button class="btn sm orange" data-record="' + g.id + '">Record Data</button>';
+      const secondaryBtn = isProbeSubj ? '<button class="btn sm" data-record="' + g.id + '">Record Data</button>' : '';
+      goalsHtml += '<div class="goalcard"><div style="flex:1"><div class="gtitle">' + esc(g.subject) + spark + '</div><div class="gmeta">Target ' + esc(g.target_score) + ' ' + units + (g.baseline != null ? ' (from ' + esc(g.baseline) + ')' : '') + ' &middot; Current ' + (g.current_score == null ? "-" : esc(g.current_score) + ' ' + units) + ' &middot; Due ' + esc(g.deadline) + (lastRes ? ' &middot; Last entry ' + esc(lastRes.test_date) + lastSkill : '') + '</div></div><div style="display:flex;gap:8px;align-items:center">' + ring(pct) + primaryBtn + secondaryBtn + '<button class="btn sm" data-delgoal="' + g.id + '">Delete</button></div></div>';
     }
   }
   let complianceHtml = "";
@@ -74,12 +95,14 @@ function renderProfile() {
     }
     complianceHtml += '<button class="btn sm" id="btnAddMandate" style="margin-top:4px">+ Add another mandate</button>';
   }
-  app.innerHTML = '<div class="shell">' + sidebar("caseload") + '<div class="main"><div class="back" id="backBtn">&larr; Back to caseload</div><div class="toprow"><div><h1>' + esc(s.first_name) + ' ' + esc(s.last_name) + '</h1><div class="sub">Gr ' + esc(s.grade === 0 ? 'K' : s.grade || "-") + ' &middot; ' + esc(s.eligibility || "-") + ' &middot; ' + school + '</div></div><div class="topbtns"><button class="btn primary" id="btnAddGoal">+ Add goal</button></div></div><div class="section"><h2>Goals &amp; Probes</h2>' + goalsHtml + '</div><div class="section"><h2>Weekly Compliance</h2>' + complianceHtml + '</div></div></div>';
+  app.innerHTML = '<div class="shell">' + sidebar("caseload") + '<div class="main"><div class="back" id="backBtn">&larr; Back to caseload</div><div class="toprow"><div><h1>' + esc(s.first_name) + ' ' + esc(s.last_name) + '</h1><div class="sub">Gr ' + esc(s.grade === 0 ? 'K' : s.grade || "-") + ' &middot; ' + esc(s.eligibility || "-") + ' &middot; ' + school + '</div></div><div class="topbtns"><button class="btn" id="btnProgress">Progress report</button><button class="btn primary" id="btnAddGoal">+ Add goal</button></div></div><div class="section"><h2>Goals &amp; Probes</h2>' + goalsHtml + '</div><div class="section"><h2>Weekly Compliance</h2>' + complianceHtml + '</div></div></div>';
   wireSidebar();
   document.getElementById("backBtn").onclick = function () { location.hash = "#/"; };
   document.getElementById("btnAddGoal").onclick = function () { openGoalModal(); };
+  document.getElementById("btnProgress").onclick = function () { printProgressReport(); };
   document.getElementById("btnAddMandate").onclick = function () { openMandateModal(); };
   for (const b of document.querySelectorAll("[data-probe]")) { b.onclick = function () { location.hash = "#/probe/" + b.dataset.probe; }; }
+  for (const b of document.querySelectorAll("[data-record]")) { b.onclick = function () { openRecordModal(b.dataset.record); }; }
   for (const b of document.querySelectorAll("[data-delgoal]")) { b.onclick = function () { deleteGoal(b.dataset.delgoal); }; }
   for (const b of document.querySelectorAll("[data-logmandate]")) { b.onclick = function () { openLogModal(b.dataset.logmandate); }; }
   for (const b of document.querySelectorAll("[data-editmandate]")) { b.onclick = function () { openMandateEditModal(b.dataset.editmandate); }; }
