@@ -16,6 +16,7 @@ let curGoals = [];
 let curMandates = [];
 let curLogs = [];
 let curResults = [];
+let curSchedules = [];
 
 // --- Passage bank (loaded once from probe_bank table) ---
 let probeBank = [];
@@ -25,35 +26,16 @@ let calPick = { start: null, end: null, vy: 0, vm: 0 };
 
 // --- Reading probe session state ---
 let probeState = {
-  goalId: null,
-  words: [],
-  errors: new Set(),
-  timeLeft: 60,
-  timerId: null,
-  isRunning: false,
-  totalWords: 0,
-  stopIndex: -1,
-  mode: 'error',
-  endTime: null,
-  band: null,
-  passageId: null,
-  passageTitle: '',
-  passageBody: ''
+  goalId: null, words: [], errors: new Set(), timeLeft: 60, timerId: null,
+  isRunning: false, totalWords: 0, stopIndex: -1, mode: 'error', endTime: null,
+  band: null, passageId: null, passageTitle: '', passageBody: ''
 };
 
 // --- Math probe session state ---
 let mathState = {
-  goalId: null,
-  skill: 'single_add',
-  problems: [],
-  errors: new Set(),
-  timeLeft: 120,
-  timerId: null,
-  isRunning: false,
-  stopIndex: -1,
-  mode: 'error',
-  gradingEnabled: false,
-  endTime: null
+  goalId: null, skill: 'single_add', problems: [], errors: new Set(), timeLeft: 120,
+  timerId: null, isRunning: false, stopIndex: -1, mode: 'error', gradingEnabled: false,
+  endTime: null, count: 25
 };
 
 // --- DOM handles (scripts load at end of body, so these exist) ---
