@@ -24,12 +24,14 @@ function unitsFor(subject) {
   return "points";
 }
 
+// Progress percent that understands BOTH directions:
+// up-goals (baseline 45 -> target 90) and down-goals (baseline 6 incidents -> target 1).
 function goalPct(g) {
   const target = Number(g.target_score) || 0;
   const cur = Number(g.current_score) || 0;
   const base = g.baseline != null ? Number(g.baseline) : 0;
   const span = target - base;
-  if (span <= 0) return target > 0 ? (cur / target) * 100 : 0;
+  if (span === 0) return target > 0 ? Math.min(100, (cur / target) * 100) : 0;
   return ((cur - base) / span) * 100;
 }
 
