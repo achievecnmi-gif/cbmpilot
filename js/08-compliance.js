@@ -35,18 +35,25 @@ async function updateMandate(id) {
 }
 
 async function deleteMandate(id) {
-  if (!confirm("  if (!confirm("Delete this mandate? Its schedule blocks will also be deleted. Existing session logs will remain.")) return;")) return;
+  if (!confirm("Delete this mandate? Its schedule blocks will also be deleted. Existing session logs will remain.")) return;
   const res = await sb.from("mandates").delete().eq("id", id);
   if (res.error) { alert(res.error.message); return; }
   await loadProfile(curStudent.id);
 }
 
 // ---------- Session logs ----------
-function openLogModal(mandateId) {
+function findMandateAnywhere(mandateId) {
   const m = curMandates.find(function (x) { return x.id === mandateId; });
+  if (m) return m;
+  if (typeof allMandates !== "undefined") { return allMandates.find(function (x) { return x.id === mandateId; }) || null; }
+  return null;
+}
+
+function openLogModal(mandateId, datePrefill) {
+  const m = findMandateAnywhere(mandateId);
   if (!m) { alert("Mandate not found."); return; }
   const def = Math.round(Number(m.minutes_per_week) / (Number(m.frequency) || 1));
-  openModal('<h3>Log session</h3><div class="ctx">' + esc(m.service_type) + ' &middot; ' + esc(m.minutes_per_week) + ' min/wk</div><div class="row"><div class="field"><label>Date</label><input id="l_date" type="date" value="' + today() + '"></div><div class="field"><label>Minutes</label><input id="l_min" type="number" value="' + def + '"></div></div><div class="field"><label>Note (optional)</label><textarea id="l_note" rows="3" placeholder="e.g. worked on main idea, used 2nd grade probe, student struggled with regrouping"></textarea></div><div class="actions"><button class="btn" id="m_cancel">Cancel</button><button class="btn primary" id="m_save">Save</button></div>');
+  openModal('<h3>Log session</h3><div class="ctx">' + esc(m.service_type) + ' &middot; ' + esc(m.minutes_per_week) + ' min/wk</div><div class="row"><div class="field"><label>Date</label><input id="l_date" type="date" value="' + (datePrefill || today()) + '"></div><div class="field"><label>Minutes</label><input id="l_min" type="number" value="' + def + '"></div></div><div class="field"><label>Note (optional)</label><textarea id="l_note" rows="3" placeholder="e.g. worked on main idea, used 2nd grade probe, student struggled with regrouping"></textarea></div><div class="actions"><button class="btn" id="m_cancel">Cancel</button><button class="btn primary" id="m_save">Save</button></div>');
   document.getElementById("m_cancel").onclick = closeModal;
   const noteEl = document.getElementById("l_note");
   noteEl.oninput = function () { this.style.height = "auto"; this.style.height = (this.scrollHeight + 2) + "px"; };
@@ -56,9 +63,12 @@ function openLogModal(mandateId) {
 async function saveLog(mandateId) {
   const date = document.getElementById("l_date").value; const min = document.getElementById("l_min").value.trim(); const note = document.getElementById("l_note").value.trim();
   if (!date || !min) { alert("Date and minutes are required."); return; }
-  const res = await sb.from("service_logs").insert({ student_id: curStudent.id, mandate_id: mandateId, log_date: date, minutes_delivered: Number(min), notes: note || null });
+  const md = findMandateAnywhere(mandateId);
+  if (!md) { alert("Mandate not found."); return; }
+  const res = await sb.from("service_logs").insert({ student_id: md.student_id, mandate_id: mandateId, log_date: date, minutes_delivered: Number(min), notes: note || null });
   if (res.error) { alert("Save failed: " + res.error.message); return; }
-  closeModal(); await loadProfile(curStudent.id);
+  closeModal();
+  if (location.hash.indexOf("#/schedule") === 0) { renderSchedulePage(); } else { await loadProfile(md.student_id); }
 }
 
 function openLogEditModal(logId) {
