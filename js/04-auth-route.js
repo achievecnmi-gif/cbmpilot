@@ -52,6 +52,8 @@ function route() {
     });
   } else if (h.indexOf("#/student/") === 0) {
     loadProfile(h.slice(10));
+  } else if (h.indexOf("#/schedule") === 0) {
+    renderSchedulePage();
   } else {
     loadCaseload().then(renderCaseload);
   }
