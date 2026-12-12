@@ -35,22 +35,27 @@ function renderCaseload() {
   const activeGoals = Object.keys(goalMap).length;
   const needsMandate = students.filter(function (s) { return !mandateMap[s.id]; }).length;
   const school = (profile && profile.school) ? esc(profile.school) : "Hopwood Middle School";
+  const hasSample = students.some(function (s) { return s.is_sample; });
+  let sampleBanner = "";
+  if (hasSample) sampleBanner = '<div class="hint" style="display:flex;justify-content:space-between;align-items:center;gap:10px">Sample data loaded - great for demos and practice.<button class="btn sm" id="btnRemoveSample">Remove sample data</button></div>';
   let rows = "";
-  if (students.length === 0) { rows = '<tr><td colspan="7" class="empty">No students yet. Click <b>New student</b> to add your caseload.</td></tr>'; }
+  if (students.length === 0) { rows = '<tr><td colspan="7" class="empty">No students yet. Click <b>New student</b> to add your caseload, or <button class="btn sm orange" id="btnSample">Load sample caseload</button> to explore with fictional data.</td></tr>'; }
   else {
     for (const s of students) {
       const g = goalMap[s.id]; let goalCell = '<span class="pill grey">No goal yet</span>'; let pct = 0;
-      if (g) { pct = goalPct(g); const units = g.units ? esc(g.units) : unitsFor(g.subject); goalCell = '<div class="goalcell">' + esc(g.subject) + '<div class="t">Target ' + esc(g.target_score) + ' ' + units + '</div></div>'; }
+      if (g) { pct = goalPct(g); const units = g.units ? esc(g.units) : unitsFor(g.subject); goalCell = '<div class="goalcell">' + esc(g.subject) + (s.is_sample ? ' <span class="pill amber">sample</span>' : '') + '<div class="t">Target ' + esc(g.target_score) + ' ' + units + '</div></div>'; }
       const status = mandateMap[s.id] ? '<span class="pill teal">Active</span>' : '<span class="pill amber">Needs mandate</span>';
       rows += '<tr data-id="' + s.id + '"><td><input type="checkbox"></td><td><div style="display:flex;gap:10px;align-items:center"><div class="who"><span class="av">' + initials(s.first_name, s.last_name) + '</span></div><div><div class="sname">' + esc(s.first_name) + ' ' + esc(s.last_name) + '</div><div class="ssub">' + school + '</div></div></div></td><td>Gr ' + esc(s.grade === 0 ? 'K' : s.grade || "-") + '</td><td><span class="pill blue">' + esc(s.eligibility || "-") + '</span></td><td>' + goalCell + '</td><td>' + ring(pct) + '</td><td class="acts">' + status + '</td></tr>';
     }
   }
-  app.innerHTML = '<div class="shell">' + sidebar("caseload") + '<div class="main"><div class="toprow"><div><h1>Your caseload</h1><div class="sub">Roster in &middot; goals &middot; 30-min compliance tracking &middot; printable reports</div></div><div class="topbtns"><button class="btn" id="btnCompliance">Compliance report</button><button class="btn" id="btnImport">Import roster</button><button class="btn" id="btnExport">Export</button><button class="btn primary" id="btnNew">+ New student</button></div></div><div class="cards">' + card("&#128101;", "#e8f0fa", "#2f6fb0", onCaseload, "On caseload") + card("&#127919;", "#e3f1ea", "#1c7a5a", activeGoals, "Active goals") + card("&#9888;", "#fbf0d8", "#b07a1e", needsMandate, "Needs mandate") + card("&#10003;", "#e3f1ea", "#1c7a5a", 0, "Ready to print") + '</div><div class="tablewrap"><table><thead><tr><th></th><th>Student</th><th>Grade</th><th>Eligibility</th><th>Primary goal</th><th>Progress</th><th>Status</th></tr></thead><tbody>' + rows + '</tbody></table></div><div class="sub" style="margin-top:10px;font-size:12px;color:#8a8272">' + students.length + ' shown &middot; click a row to open the student profile</div></div></div>';
+  app.innerHTML = '<div class="shell">' + sidebar("caseload") + '<div class="main"><div class="toprow"><div><h1>Your caseload</h1><div class="sub">Roster in &middot; goals &middot; 30-min compliance tracking &middot; printable reports</div></div><div class="topbtns"><button class="btn" id="btnCompliance">Compliance report</button><button class="btn" id="btnImport">Import roster</button><button class="btn" id="btnExport">Export</button><button class="btn primary" id="btnNew">+ New student</button></div></div>' + sampleBanner + '<div class="cards">' + card("&#128101;", "#e8f0fa", "#2f6fb0", onCaseload, "On caseload") + card("&#127919;", "#e3f1ea", "#1c7a5a", activeGoals, "Active goals") + card("&#9888;", "#fbf0d8", "#b07a1e", needsMandate, "Needs mandate") + card("&#10003;", "#e3f1ea", "#1c7a5a", 0, "Ready to print") + '</div><div class="tablewrap"><table><thead><tr><th></th><th>Student</th><th>Grade</th><th>Eligibility</th><th>Primary goal</th><th>Progress</th><th>Status</th></tr></thead><tbody>' + rows + '</tbody></table></div><div class="sub" style="margin-top:10px;font-size:12px;color:#8a8272">' + students.length + ' shown &middot; click a row to open the student profile</div></div></div>';
   wireSidebar();
   document.getElementById("btnNew").onclick = openStudentModal;
   document.getElementById("btnExport").onclick = exportRoster;
   document.getElementById("btnImport").onclick = importRoster;
   document.getElementById("btnCompliance").onclick = function () { openComplianceModal('caseload', null); };
+  const bs = document.getElementById("btnSample"); if (bs) bs.onclick = function () { loadSampleCaseload(); };
+  const br = document.getElementById("btnRemoveSample"); if (br) br.onclick = function () { removeSampleData(); };
   for (const tr of document.querySelectorAll("tbody tr[data-id]")) { tr.onclick = function () { location.hash = "#/student/" + tr.dataset.id; }; }
 }
 
