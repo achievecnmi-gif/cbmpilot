@@ -45,8 +45,11 @@
 <script>
   var SUPABASE_URL = 'PASTE_YOUR_SUPABASE_URL_HERE';
   var SUPABASE_ANON_KEY = 'PASTE_YOUR_SUPABASE_ANON_KEY_HERE';
-  var supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   var bank = { fluency: [], comprehension: [] };
+
+  function setStatus(msg) {
+    document.getElementById('status').textContent = msg;
+  }
 
   function countWords(text) {
     var parts = String(text).split(' ');
@@ -88,17 +91,35 @@
   }
 
   async function boot() {
+    if (SUPABASE_URL.indexOf('PASTE_') === 0 || SUPABASE_ANON_KEY.indexOf('PASTE_') === 0) {
+      setStatus('Setup step missed: open index.html, replace the two PASTE_ placeholders with your Supabase Project URL and anon public key, save, and re-upload this file.');
+      return;
+    }
+    if (!window.supabase) {
+      setStatus('Supabase library did not load (CDN blocked or offline). Refresh the page, and if it persists check the CDN script tag.');
+      return;
+    }
+    if (typeof initPassageBank !== 'function') {
+      setStatus('passageBank.js was not found on the server. Upload passageBank.js into the exact same folder as index.html, then refresh.');
+      return;
+    }
+    var client = null;
     try {
-      bank = await initPassageBank(
-        supabaseClient,
-        document.getElementById('fluencyPick'),
-        document.getElementById('comprehensionPick')
-      );
-      document.getElementById('status').textContent =
-        'Bank loaded: ' + bank.fluency.length + ' fluency passages (Bands 0-7) and ' +
-        bank.comprehension.length + ' comprehension passages (Bands 2-6). Band 8 pinned out.';
+      client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     } catch (err) {
-      document.getElementById('status').textContent = 'Bank failed to load: ' + err.message;
+      setStatus('Supabase client error: ' + err.message);
+      return;
+    }
+    try {
+      bank = await initPassageBank(client, document.getElementById('fluencyPick'), document.getElementById('comprehensionPick'));
+      window.CBMPilotBank = bank;
+      if (bank.fluency.length === 0 && bank.comprehension.length === 0) {
+        setStatus('Connected to Supabase but 0 passages came back. Run the two RLS SELECT policies in the Supabase SQL editor, then refresh.');
+        return;
+      }
+      setStatus('Bank loaded: ' + bank.fluency.length + ' fluency passages (Bands 0-7) and ' + bank.comprehension.length + ' comprehension passages (Bands 2-6). Band 8 pinned out.');
+    } catch (err) {
+      setStatus('Bank failed to load: ' + err.message);
     }
   }
 
