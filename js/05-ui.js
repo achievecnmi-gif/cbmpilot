@@ -80,7 +80,16 @@ function renderProfile() {
         ? '<button class="btn sm orange" data-probe="' + g.id + '">Create Probe</button>'
         : '<button class="btn sm orange" data-record="' + g.id + '">Record Data</button>';
       const secondaryBtn = isProbeSubj ? '<button class="btn sm" data-record="' + g.id + '">Record Data</button>' : '';
-      goalsHtml += '<div class="goalcard"><div style="flex:1"><div class="gtitle">' + esc(g.subject) + spark + '</div><div class="gmeta">Target ' + esc(g.target_score) + ' ' + units + (g.baseline != null ? ' (from ' + esc(g.baseline) + ')' : '') + ' &middot; Current ' + (g.current_score == null ? "-" : esc(g.current_score) + ' ' + units) + ' &middot; Due ' + esc(g.deadline) + (lastRes ? ' &middot; Last entry ' + esc(lastRes.test_date) + lastSkill : '') + '</div></div><div style="display:flex;gap:8px;align-items:center">' + ring(pct) + primaryBtn + secondaryBtn + '<button class="btn sm" data-delgoal="' + g.id + '">Delete</button></div></div>';
+      
+      let sentenceHtml = '';
+      if (typeof goalSentence === 'function') {
+        var sText = goalSentence(g);
+        if (sText) {
+          sentenceHtml = '<div style="font-style:italic;color:#2c5245;margin:6px 0 10px 0;font-size:14px;line-height:1.5;background:#f0f7f4;padding:10px;border-radius:6px;border-left:4px solid #1c7a5a">' + esc(sText) + '</div>';
+        }
+      }
+
+      goalsHtml += '<div class="goalcard"><div style="flex:1"><div class="gtitle">' + esc(g.subject) + spark + '</div>' + sentenceHtml + '<div class="gmeta">Target ' + esc(g.target_score) + ' ' + units + (g.baseline != null ? ' (from ' + esc(g.baseline) + ')' : '') + ' &middot; Current ' + (g.current_score == null ? "-" : esc(g.current_score) + ' ' + units) + ' &middot; Due ' + esc(g.deadline) + (lastRes ? ' &middot; Last entry ' + esc(lastRes.test_date) + lastSkill : '') + '</div></div><div style="display:flex;gap:8px;align-items:center">' + ring(pct) + primaryBtn + secondaryBtn + '<button class="btn sm" data-delgoal="' + g.id + '">Delete</button></div></div>';
     }
   }
   let complianceHtml = "";
