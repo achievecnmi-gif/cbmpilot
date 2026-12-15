@@ -55,6 +55,8 @@ function route() {
     loadProfile(h.slice(10));
   } else if (h.indexOf("#/schedule") === 0) {
     renderSchedulePage();
+  } else if (h.indexOf("#/passage-bank") === 0) {
+    loadCaseload().then(renderPassageBank);
   } else {
     loadCaseload().then(renderCaseload);
   }
