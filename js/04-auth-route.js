@@ -49,7 +49,14 @@ function route() {
     const p = need ? loadProfile(curStudent ? curStudent.id : null) : Promise.resolve();
     p.then(function () {
       const g = curGoals.find(function (x) { return x.id === goalId; });
-      if (g && g.subject && g.subject.indexOf("Math") === 0) { renderMathProbeScreen(goalId); } else { renderProbeScreen(goalId); }
+      if (!g) { location.hash = "#/student/" + (curStudent ? curStudent.id : ""); return; }
+      if (g.subject && g.subject.indexOf("Math") === 0) {
+        renderMathProbeScreen(goalId);
+      } else if (g.subject === "Reading Comprehension") {
+        openComprehensionProbeModal(goalId);
+      } else {
+        renderProbeScreen(goalId);
+      }
     });
   } else if (h.indexOf("#/student/") === 0) {
     loadProfile(h.slice(10));
