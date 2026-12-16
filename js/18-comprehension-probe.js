@@ -23,9 +23,17 @@ async function renderCpStep1() {
   openModal('<h3>Create Comprehension Probe &middot; Step 1 of 3</h3><div class="ctx">For ' + esc(curStudent.first_name) + ' ' + esc(curStudent.last_name) + '</div><div class="hint" id="cp_load" style="margin-bottom:10px">Loading verified passages...</div><div class="field" id="cp_passage_field" style="display:none"><label>Passage</label><select id="cp_passage_sel"></select></div><div class="field" id="cp_preview_field" style="display:none"><label>Preview</label><div id="cp_preview" style="max-height:160px;overflow-y:auto;background:#f9f9f9;border:1px solid #e5e9ef;border-radius:8px;padding:12px;line-height:1.6;font-size:14px"></div></div><div class="field"><label>Question focus (optional)</label><input id="cp_focus" type="text" value="' + esc(cpState.focus) + '" placeholder="e.g. main idea, inference, sequencing"></div><div class="field"><label style="display:flex;align-items:center;gap:8px;font-weight:normal"><input type="checkbox" id="cp_pinresume" checked> Require student to re-enter PIN after a break</label></div><div class="err" id="cp_err" style="min-height:18px;color:#d9534f;font-size:14px"></div><div class="actions"><button class="btn" id="m_cancel">Cancel</button><button class="btn primary" id="cp_next1" disabled>Next: Generate Questions</button></div>');
   document.getElementById('m_cancel').onclick = closeModal;
 
-  let data = { comprehension: [] };
-  try { data = await loadPassageBankData(); } catch (e) {}
-  const list = data.comprehension || [];
+  let list = [];
+  try {
+    const compRes = await sb.from('comprehension_bank').select('id, title, body, ge_score, grade_band').lte('grade_band', 7).order('ge_score', { ascending: true });
+    if (compRes.error) throw compRes.error;
+    list = compRes.data || [];
+  } catch (e) {
+    document.getElementById('cp_load').style.display = 'none';
+    document.getElementById('cp_err').textContent = 'Could not load passages: ' + (e.message || e);
+    return;
+  }
+
   cpState.passages = list;
   document.getElementById('cp_load').style.display = 'none';
 
@@ -223,25 +231,4 @@ function renderCpStep3() {
 async function finalizeProbe() {
   const btn = document.getElementById('cp_create');
   const errEl = document.getElementById('cp_err');
-  btn.disabled = true; btn.textContent = 'Creating test...'; errEl.textContent = '';
-  const chosen = cpState.pool.filter(function (q) { return q.selected; }).map(function (q) { return { q: q.q, options: q.options, correct: q.correct, rationale: q.rationale || '', manual: !!q.manual, edited: !!q.edited }; });
-  try {
-    const res = await fetch(COMP_FINAL_FN, { method: 'POST', headers: cpAuthHeaders(), body: JSON.stringify({ goal_id: cpState.goalId, passage_id: cpState.passage.id, passage_title: cpState.passage.title, passage_body: cpState.passage.body, passage_ge: cpState.passage.ge_score, questions: chosen, require_pin_resume: cpState.requirePinResume }) });
-    let data = {}; try { data = await res.json(); } catch (e) {}
-    if (!res.ok) throw new Error(data.error || ('Failed: ' + res.status));
-    showIssuedPin(data);
-  } catch (err) {
-    btn.disabled = false; btn.textContent = 'Create test & get code';
-    errEl.textContent = err.message || 'Could not create the test.';
-  }
-}
-
-function showIssuedPin(data) {
-  const testUrl = 'https://www.cbmpilot.org/test.html';
-  openModal('<h3>Test Ready!</h3><div class="ctx">Give this code to the student:</div><div style="text-align:center;margin:18px 0"><div style="font-size:42px;font-weight:800;letter-spacing:10px;color:#1e3a5f;background:#eef3f9;border-radius:10px;padding:14px;display:inline-block">' + esc(data.pin) + '</div></div><div class="hint" style="text-align:center">Student goes to <b>' + esc(testUrl) + '</b> and enters the code above.</div><div class="hint" style="text-align:center;margin-top:6px">Passage: ' + esc(data.passage_title || '') + ' (GE ' + esc(data.passage_ge || '-') + ') &middot; valid 24 hours</div><div class="actions" style="margin-top:18px"><button class="btn" id="cp_close">Close</button><button class="btn primary" id="cp_copy">Copy code &amp; link</button></div>');
-  document.getElementById('cp_close').onclick = closeModal;
-  document.getElementById('cp_copy').onclick = function () {
-    const txt = 'Your test code is ' + data.pin + ' - go to ' + testUrl;
-    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(function () { alert('Copied! Paste it to the student.'); }, function () { alert(txt); }); } else { alert(txt); }
-  };
-}
+  btn.disabled = true; btn.textContent = 'Creating test...'; errEl
