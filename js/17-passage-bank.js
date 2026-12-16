@@ -4,8 +4,10 @@
 function getDbClient() {
   if (window.db && window.db.from) return window.db;
   if (window.sb && window.sb.from) return window.sb;
+  if (typeof sb !== 'undefined' && sb && sb.from) return sb;
   if (window.supabaseClient && window.supabaseClient.from) return window.supabaseClient;
   if (window.supabase && window.supabase.from) return window.supabase;
+  if (typeof supabase !== 'undefined' && supabase && supabase.from) return supabase;
   return null;
 }
 
