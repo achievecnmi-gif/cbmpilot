@@ -1,16 +1,83 @@
 // js/18-comprehension-probe.js
 // Comprehension probe wizard: teacher picks passage, curates an AI question pool
 // (select 5 of 8, rewrite, edit, or add manual), then mints a student PIN.
+// Drafts auto-save to localStorage per goal and survive navigation/refresh/close.
 
 var COMP_GEN_FN = SUPA_URL + '/functions/v1/generate-questions';
 var COMP_FINAL_FN = SUPA_URL + '/functions/v1/finalize-probe';
-var cpState = { goalId: null, passages: [], passage: null, focus: '', requirePinResume: true, pool: [], step: 1 };
+var CP_DRAFT_DAYS = 7;
+var cpState = { goalId: null, passages: [], passage: null, passageId: null, focus: '', requirePinResume: true, pool: [], step: 1 };
+
+function cpDraftKey(goalId) { return 'cbmp_cp_draft_' + goalId; }
+
+function cpLoadDraft(goalId) {
+  try {
+    const raw = localStorage.getItem(cpDraftKey(goalId));
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    if (!d || d.v !== 1) return null;
+    const age = Date.now() - new Date(d.saved_at).getTime();
+    if (isNaN(age) || age > CP_DRAFT_DAYS * 24 * 60 * 60 * 1000) { localStorage.removeItem(cpDraftKey(goalId)); return null; }
+    return d;
+  } catch (e) { return null; }
+}
+
+function cpSave() {
+  if (!cpState.goalId) return;
+  try {
+    localStorage.setItem(cpDraftKey(cpState.goalId), JSON.stringify({ v: 1, saved_at: new Date().toISOString(), step: cpState.step, passageId: cpState.passageId || null, focus: cpState.focus || '', requirePinResume: cpState.requirePinResume !== false, pool: cpState.pool || [] }));
+  } catch (e) {}
+}
+
+function cpClearDraft() {
+  if (!cpState.goalId) return;
+  try { localStorage.removeItem(cpDraftKey(cpState.goalId)); } catch (e) {}
+}
 
 function openComprehensionProbeModal(goalId) {
   const g = curGoals.find(function (x) { return x.id === goalId; });
   if (!g) { location.hash = "#/student/" + curStudent.id; return; }
-  cpState = { goalId: goalId, passages: [], passage: null, focus: g.question_types || '', requirePinResume: true, pool: [], step: 1 };
+  const draft = cpLoadDraft(goalId);
+  if (draft) { showResumePrompt(goalId, draft); return; }
+  cpState = { goalId: goalId, passages: [], passage: null, passageId: null, focus: g.question_types || '', requirePinResume: true, pool: [], step: 1 };
   renderCpStep1();
+}
+
+function showResumePrompt(goalId, draft) {
+  const g = curGoals.find(function (x) { return x.id === goalId; });
+  const when = new Date(draft.saved_at);
+  const sel = (draft.pool || []).filter(function (q) { return q.selected; }).length;
+  openModal('<h3>Unfinished probe found</h3><div class="ctx">For ' + esc(curStudent.first_name) + ' ' + esc(curStudent.last_name) + ' &middot; saved ' + esc(when.toLocaleString()) + '</div><div class="hint">Step ' + Number(draft.step || 1) + ' of 3 &middot; ' + sel + ' of 5 questions selected. Resume where you left off, or start over (this deletes the saved draft).</div><div class="actions"><button class="btn" id="cp_fresh">Start over</button><button class="btn primary" id="cp_resume">Resume</button></div>');
+  document.getElementById('cp_fresh').onclick = function () {
+    try { localStorage.removeItem(cpDraftKey(goalId)); } catch (e) {}
+    cpState = { goalId: goalId, passages: [], passage: null, passageId: null, focus: (g && g.question_types) || '', requirePinResume: true, pool: [], step: 1 };
+    renderCpStep1();
+  };
+  document.getElementById('cp_resume').onclick = function () { resumeDraft(goalId, draft); };
+}
+
+async function resumeDraft(goalId, draft) {
+  cpState = { goalId: goalId, passages: [], passage: null, passageId: draft.passageId || null, focus: draft.focus || '', requirePinResume: draft.requirePinResume !== false, pool: draft.pool || [], step: Number(draft.step || 1) };
+  let list = [];
+  try {
+    const r = await sb.from('comprehension_bank').select('id, title, body, ge_score, grade_band').lte('grade_band', 7).order('ge_score', { ascending: true });
+    list = r.data || [];
+  } catch (e) {}
+  cpState.passages = list;
+  if (cpState.passageId) {
+    const p = list.find(function (x) { return String(x.id) === String(cpState.passageId); });
+    if (p) { cpState.passage = p; }
+    else {
+      alert('The saved passage is no longer available in the bank. Starting fresh at Step 1.');
+      cpState.pool = []; cpState.passageId = null; cpState.passage = null; cpState.step = 1;
+      cpClearDraft();
+      renderCpStep1();
+      return;
+    }
+  }
+  if (cpState.step === 2 && cpState.passage) { renderCpStep2(); }
+  else if (cpState.step === 3 && cpState.passage) { renderCpStep3(); }
+  else { cpState.step = 1; renderCpStep1(); }
 }
 
 function cpAuthHeaders() {
@@ -20,8 +87,11 @@ function cpAuthHeaders() {
 
 async function renderCpStep1() {
   cpState.step = 1;
-  openModal('<h3>Create Comprehension Probe &middot; Step 1 of 3</h3><div class="ctx">For ' + esc(curStudent.first_name) + ' ' + esc(curStudent.last_name) + '</div><div class="hint" id="cp_load" style="margin-bottom:10px">Loading verified passages...</div><div class="field" id="cp_passage_field" style="display:none"><label>Passage</label><select id="cp_passage_sel"></select></div><div class="field" id="cp_preview_field" style="display:none"><label>Preview</label><div id="cp_preview" style="max-height:160px;overflow-y:auto;background:#f9f9f9;border:1px solid #e5e9ef;border-radius:8px;padding:12px;line-height:1.6;font-size:14px"></div></div><div class="field"><label>Question focus (optional)</label><input id="cp_focus" type="text" value="' + esc(cpState.focus) + '" placeholder="e.g. main idea, inference, sequencing"></div><div class="field"><label style="display:flex;align-items:center;gap:8px;font-weight:normal"><input type="checkbox" id="cp_pinresume" checked> Require student to re-enter PIN after a break</label></div><div class="err" id="cp_err" style="min-height:18px;color:#d9534f;font-size:14px"></div><div class="actions"><button class="btn" id="m_cancel">Cancel</button><button class="btn primary" id="cp_next1" disabled>Next: Generate Questions</button></div>');
+  openModal('<div class="cp-wizard-root"><h3>Create Comprehension Probe &middot; Step 1 of 3</h3><div class="ctx">For ' + esc(curStudent.first_name) + ' ' + esc(curStudent.last_name) + ' &middot; progress auto-saves on this device</div><div class="cp-scroll"><div class="hint" id="cp_load">Loading verified passages...</div><div class="field" id="cp_passage_field" style="display:none"><label>Passage</label><select id="cp_passage_sel"></select></div><div class="field" id="cp_preview_field" style="display:none"><label>Preview</label><div id="cp_preview" style="max-height:240px;overflow-y:auto;background:#f9f9f9;border:1px solid #e5e9ef;border-radius:8px;padding:12px;line-height:1.6;font-size:14px"></div></div><div class="field"><label>Question focus (optional)</label><input id="cp_focus" type="text" value="' + esc(cpState.focus) + '" placeholder="e.g. main idea, inference, sequencing"></div><div class="field"><label style="display:flex;align-items:center;gap:8px;font-weight:normal"><input type="checkbox" id="cp_pinresume" checked> Require student to re-enter PIN after a break</label></div><div class="err" id="cp_err" style="min-height:18px;color:#d9534f;font-size:14px"></div></div><div class="actions"><button class="btn" id="m_cancel">Cancel</button><button class="btn primary" id="cp_next1" disabled>Next: Generate Questions</button></div></div>');
   document.getElementById('m_cancel').onclick = closeModal;
+  const pinChk = document.getElementById('cp_pinresume');
+  pinChk.checked = cpState.requirePinResume !== false;
+  pinChk.onchange = function () { cpState.requirePinResume = this.checked; cpSave(); };
 
   let list = [];
   try {
@@ -58,12 +128,16 @@ async function renderCpStep1() {
     sel.appendChild(og);
   });
 
-  const g = curGoals.find(function (x) { return x.id === cpState.goalId; });
-  const targetGe = g && g.passage_ge ? parseFloat(String(g.passage_ge)) : NaN;
-  if (!isNaN(targetGe)) {
-    let closest = list[0], best = Math.abs(Number(list[0].ge_score) - targetGe);
-    for (let i = 1; i < list.length; i++) { const d = Math.abs(Number(list[i].ge_score) - targetGe); if (d < best) { best = d; closest = list[i]; } }
-    sel.value = closest.id;
+  if (cpState.passageId && list.find(function (x) { return String(x.id) === String(cpState.passageId); })) {
+    sel.value = cpState.passageId;
+  } else {
+    const g = curGoals.find(function (x) { return x.id === cpState.goalId; });
+    const targetGe = g && g.passage_ge ? parseFloat(String(g.passage_ge)) : NaN;
+    if (!isNaN(targetGe)) {
+      let closest = list[0], best = Math.abs(Number(list[0].ge_score) - targetGe);
+      for (let i = 1; i < list.length; i++) { const d = Math.abs(Number(list[i].ge_score) - targetGe); if (d < best) { best = d; closest = list[i]; } }
+      sel.value = closest.id;
+    }
   }
 
   document.getElementById('cp_passage_field').style.display = 'block';
@@ -71,10 +145,12 @@ async function renderCpStep1() {
   function refreshPreview() {
     const p = list.find(function (x) { return String(x.id) === String(sel.value); });
     cpState.passage = p || null;
+    cpState.passageId = p ? p.id : null;
     const prev = document.getElementById('cp_preview');
     const nxt = document.getElementById('cp_next1');
     if (p) { prev.textContent = p.title + ' (GE ' + Number(p.ge_score).toFixed(1) + ') — ' + p.body; nxt.disabled = false; }
     else { prev.textContent = ''; nxt.disabled = true; }
+    cpSave();
   }
   sel.onchange = refreshPreview;
   refreshPreview();
@@ -83,6 +159,7 @@ async function renderCpStep1() {
     cpState.focus = document.getElementById('cp_focus').value.trim();
     cpState.requirePinResume = document.getElementById('cp_pinresume').checked;
     if (!cpState.passage) { document.getElementById('cp_err').textContent = 'Pick a passage first.'; return; }
+    cpSave();
     generateQuestionPool();
   };
 }
@@ -127,18 +204,18 @@ function renderCpStep2() {
       bodyHtml = '<div style="font-weight:600;margin-bottom:6px">' + esc(q.q) + tag + '</div>' + optsHtml + '<div style="font-size:12px;color:#6b7280;margin-top:6px;font-style:italic">Rationale: ' + esc(q.rationale || '') + '</div>';
     }
     const chk = q.selected ? ' checked' : '';
-    cards += '<div class="card" style="margin-bottom:12px;padding:14px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:normal;flex:1"><input type="checkbox" class="cp_sel" data-i="' + i + '"' + chk + ' style="margin-top:3px"><div style="flex:1">' + bodyHtml + '</div></label></div><div style="display:flex;gap:6px;margin-top:8px"><button class="btn sm cp_rewrite" data-i="' + i + '">↻ Rewrite</button><button class="btn sm cp_edit" data-i="' + i + '">✎ Edit</button><button class="btn sm cp_remove" data-i="' + i + '" style="color:#d9534f">Remove</button></div></div>';
+    cards += '<div class="card" style="margin-bottom:12px;padding:14px;display:block"><div style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" class="cp_sel" data-i="' + i + '"' + chk + ' style="margin-top:4px"><div style="flex:1">' + bodyHtml + '</div></div><div style="display:flex;gap:6px;margin-top:8px"><button class="btn sm cp_rewrite" data-i="' + i + '">↻ Rewrite</button><button class="btn sm cp_edit" data-i="' + i + '">✎ Edit</button><button class="btn sm cp_remove" data-i="' + i + '" style="color:#d9534f">Remove</button></div></div>';
   }
   const cnt = selectedCount();
   const ready = cnt === 5;
-  openModal('<h3>Create Comprehension Probe &middot; Step 2 of 3</h3><div class="ctx">Review the AI questions. Select exactly 5 to send to the student.</div><div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0"><div class="hint" style="margin:0"><b id="cp_cnt">' + cnt + ' of 5 selected</b></div><div style="display:flex;gap:6px"><button class="btn sm" id="cp_more">+ Generate more</button><button class="btn sm orange" id="cp_manual">+ Add manual question</button></div></div><div id="cp_cards" style="max-height:46vh;overflow-y:auto;padding-right:4px">' + cards + '</div><div class="err" id="cp_err" style="min-height:18px;color:#d9534f;font-size:14px"></div><div class="actions"><button class="btn" id="cp_back2">Back</button><button class="btn primary" id="cp_next2"' + (ready ? '' : ' disabled') + '>Next: Confirm</button></div>');
+  openModal('<div class="cp-wizard-root"><h3>Create Comprehension Probe &middot; Step 2 of 3</h3><div class="ctx">Review the AI questions. Select exactly 5 to send to the student. Progress auto-saves on this device.</div><div class="cp-toolbar" style="display:flex;justify-content:space-between;align-items:center;margin:10px 0"><div class="hint" style="margin:0"><b id="cp_cnt">' + cnt + ' of 5 selected</b></div><div style="display:flex;gap:6px"><button class="btn sm" id="cp_more">+ Generate more</button><button class="btn sm orange" id="cp_manual">+ Add manual question</button></div></div><div id="cp_cards" class="cp-scroll">' + cards + '</div><div class="err" id="cp_err" style="min-height:18px;color:#d9534f;font-size:14px"></div><div class="actions"><button class="btn" id="cp_back2">Back</button><button class="btn primary" id="cp_next2"' + (ready ? '' : ' disabled') + '>Next: Confirm</button></div></div>');
 
   document.getElementById('cp_back2').onclick = renderCpStep1;
   document.getElementById('cp_next2').onclick = function () { if (selectedCount() === 5) renderCpStep3(); };
   document.getElementById('cp_more').onclick = function () { topUpPool(); };
   document.getElementById('cp_manual').onclick = function () { addManualQuestion(); };
-
   wirePoolButtons();
+  cpSave();
 }
 
 function wirePoolButtons() {
@@ -160,6 +237,7 @@ function updateCounter() {
   const cnt = selectedCount();
   const el = document.getElementById('cp_cnt'); if (el) el.textContent = cnt + ' of 5 selected';
   const nxt = document.getElementById('cp_next2'); if (nxt) nxt.disabled = (cnt !== 5);
+  cpSave();
 }
 
 function saveEdit(i) {
@@ -223,9 +301,10 @@ function renderCpStep3() {
   for (let i = 0; i < chosen.length; i++) {
     sum += '<div style="padding:8px 0;border-bottom:1px solid #eee;font-size:14px"><b>Q' + (i + 1) + '.</b> ' + esc(chosen[i].q) + '</div>';
   }
-  openModal('<h3>Create Comprehension Probe &middot; Step 3 of 3</h3><div class="ctx">Confirm the 5 questions for ' + esc(curStudent.first_name) + ':</div><div style="max-height:40vh;overflow-y:auto;margin:12px 0">' + sum + '</div><div class="hint">Passage: ' + esc(cpState.passage.title) + ' (GE ' + Number(cpState.passage.ge_score).toFixed(1) + ') &middot; valid 24 hours</div><div class="err" id="cp_err" style="min-height:18px;color:#d9534f;font-size:14px"></div><div class="actions"><button class="btn" id="cp_back3">Back</button><button class="btn primary" id="cp_create">Create test &amp; get code</button></div>');
+  openModal('<div class="cp-wizard-root"><h3>Create Comprehension Probe &middot; Step 3 of 3</h3><div class="ctx">Confirm the 5 questions for ' + esc(curStudent.first_name) + ':</div><div class="cp-scroll">' + sum + '</div><div class="hint" style="margin-top:10px">Passage: ' + esc(cpState.passage.title) + ' (GE ' + Number(cpState.passage.ge_score).toFixed(1) + ') &middot; valid 24 hours</div><div class="err" id="cp_err" style="min-height:18px;color:#d9534f;font-size:14px"></div><div class="actions"><button class="btn" id="cp_back3">Back</button><button class="btn primary" id="cp_create">Create test &amp; get code</button></div></div>');
   document.getElementById('cp_back3').onclick = renderCpStep2;
   document.getElementById('cp_create').onclick = finalizeProbe;
+  cpSave();
 }
 
 async function finalizeProbe() {
@@ -237,6 +316,7 @@ async function finalizeProbe() {
     const res = await fetch(COMP_FINAL_FN, { method: 'POST', headers: cpAuthHeaders(), body: JSON.stringify({ goal_id: cpState.goalId, passage_id: cpState.passage.id, passage_title: cpState.passage.title, passage_body: cpState.passage.body, passage_ge: cpState.passage.ge_score, questions: chosen, require_pin_resume: cpState.requirePinResume }) });
     let data = {}; try { data = await res.json(); } catch (e) {}
     if (!res.ok) throw new Error(data.error || ('Failed: ' + res.status));
+    cpClearDraft();
     showIssuedPin(data);
   } catch (err) {
     btn.disabled = false; btn.textContent = 'Create test & get code';
