@@ -158,7 +158,7 @@ tbody tr:hover { background: #f3ecdd; cursor: pointer; }
 .print-area { display: none; }
 .print-area p { font-size: 24px !important; line-height: 2.5 !important; font-family: "Times New Roman", serif; color: #000; }
 .print-area h1 { font-size: 32px !important; margin-bottom: 30px !important; text-align: center; }
-.print-math-grid { display: grid !important; grid-template-columns: repeat(5, 1fr) !important; gap: 12px !important; margin-top: 30px; }
+.print-math-grid { display: grid !important; grid-template-columns: repeat(5, 1fr) !important; gap: 12px !important; margin-top: 30px !important; }
 .print-math-problem { font-size: 18px !important; font-family: "Courier New", monospace !important; font-weight: bold !important; text-align: right !important; border: 1px solid #ccc !important; padding: 8px 12px 8px 8px !important; border-radius: 6px !important; line-height: 1.4 !important; break-inside: avoid !important; page-break-inside: avoid !important; }
 .print-math-problem .prob-num { font-size: 10px !important; color: #666 !important; text-align: left !important; display: block !important; margin-bottom: 4px !important; }
 .print-math-problem .prob-text { display: block !important; }
@@ -167,3 +167,11 @@ tbody tr:hover { background: #f3ecdd; cursor: pointer; }
 @media print {
   body.print-key .print-area .answer-key { display: block !important; }
 }
+
+/* Comprehension probe wizard: large modal, scoped ONLY to wizard content.
+   Other modals (440px) are untouched because they lack .cp-wizard-root. */
+.modal:has(.cp-wizard-root) { width: 78vw; max-width: 1150px; height: 84vh; max-height: 84vh; display: flex; flex-direction: column; overflow: hidden; }
+.cp-wizard-root { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.cp-wizard-root .cp-scroll { flex: 1; min-height: 0; overflow-y: auto; padding-right: 6px; }
+.cp-wizard-root .actions { margin-top: 14px; flex: 0 0 auto; }
+.cp-wizard-root h3, .cp-wizard-root .ctx, .cp-wizard-root .cp-toolbar { flex: 0 0 auto; }
