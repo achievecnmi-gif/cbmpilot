@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CBMPilot Assessment</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: Arial, Helvetica, sans-serif; margin: 0; background: #f4f6f8; color: #1f2937; min-height: 100vh; }
+  header { background: #1e3a5f; color: #ffffff; padding: 14px 24px; text-align: center; }
+  header h1 { margin: 0; font-size: 20px; letter-spacing: 0.5px; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px 60px; }
+  .card { background: #ffffff; border: 1px solid #d7dde3; border-radius: 10px; padding: 24px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+  .center { text-align: center; }
+  label { display: block; font-weight: bold; margin-bottom: 8px; }
+  input.pin { width: 100%; max-width: 280px; margin: 0 auto; display: block; padding: 14px; font-size: 24px; text-align: center; letter-spacing: 8px; text-transform: uppercase; border: 2px solid #cbd5e1; border-radius: 8px; }
+  button.btn { background: #1e3a5f; color: #ffffff; border: 0; border-radius: 8px; padding: 12px 24px; font-size: 16px; cursor: pointer; }
+  button.btn:hover { background: #16314f; }
+  button.pause { position: fixed; top: 14px; right: 16px; background: #ffffff; color: #1e3a5f; border: 2px solid #1e3a5f; border-radius: 8px; padding: 8px 14px; font-size: 14px; cursor: pointer; z-index: 50; }
+  .hint { color: #6b7280; font-size: 14px; margin-top: 10px; }
+  .err { color: #d9534f; font-size: 14px; margin-top: 12px; min-height: 20px; }
+  .greet { font-size: 18px; color: #1c4d40; margin-bottom: 14px; }
+  .passage-panel { background: #fbfcfd; border: 1px solid #e5e9ef; border-radius: 8px; padding: 18px 20px; line-height: 1.75; font-size: 17px; max-height: 46vh; overflow-y: auto; }
+  .passage-title { font-weight: bold; color: #1e3a5f; margin-bottom: 10px; font-size: 16px; }
+  .read-instruction { background: #fff7ed; border-left: 4px solid #f59e0b; padding: 12px 16px; border-radius: 6px; font-size: 14px; color: #92400e; margin-bottom: 16px; line-height: 1.5; }
+  .layout { display: flex; gap: 18px; align-items: flex-start; }
+  .layout .col-passage { flex: 1.15; min-width: 0; }
+  .layout .col-question { flex: 1; min-width: 0; }
+  .q-card { background: #ffffff; border: 1px solid #d7dde3; border-radius: 10px; padding: 20px; position: sticky; top: 16px; }
+  .q-progress { font-size: 13px; color: #6b7280; margin-bottom: 10px; font-weight: bold; }
+  .q-text { font-size: 17px; line-height: 1.5; margin-bottom: 16px; }
+  .opt { display: block; width: 100%; text-align: left; background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 8px; padding: 12px 14px; margin-bottom: 10px; font-size: 15px; cursor: pointer; color: #1f2937; }
+  .opt:hover { border-color: #94a3b8; }
+  .opt.selected { border-color: #1e3a5f; background: #eef3f9; }
+  .break-screen { position: fixed; inset: 0; background: #eef2f7; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100; text-align: center; padding: 24px; }
+  .breath { width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(circle, #bcd0e6, #7fa3c4); margin-bottom: 28px; animation: breathe 5s ease-in-out infinite; }
+  @keyframes breathe { 0%,100% { transform: scale(0.85); opacity: 0.8; } 50% { transform: scale(1.1); opacity: 1; } }
+  .break-title { font-size: 24px; color: #1e3a5f; margin-bottom: 8px; }
+  .break-sub { font-size: 15px; color: #6b7280; margin-bottom: 28px; max-width: 360px; }
+  .done-icon { font-size: 56px; margin-bottom: 12px; }
+  .done-title { font-size: 24px; color: #1c7a5a; margin-bottom: 8px; }
+  @media (max-width: 720px) {
+    .layout { flex-direction: column; }
+    .passage-panel { max-height: 38vh; }
+    .q-card { position: static; }
+  }
+</style>
+</head>
+<body>
+<header><h1>CBMPilot Assessment</h1></header>
+<div class="wrap" id="app"></div>
+<button class="pause" id="pauseBtn" style="display:none" type="button">&#10073;&#10073; Pause</button>
+<script>
+  var SUPABASE_URL = 'https://uzraihdztcuywykmoodv.supabase.co';
+  var SUPABASE_ANON_KEY = 'sb_publishable_M5oXpskHjCMwpbF8HjhQlg_3NsqeWxj';
+  var sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  var FN = SUPABASE_URL + '/functions/v1/probe-student';
+
+  var pin = '';
+  var firstName = '';
+  var requirePinResume = true;
+  var passage = null;
+  var phase = 'reading';
+  var qIndex = 0;
+  var currentQuestion = null;
+  var selectedOption = -1;
+  var phaseStart = 0;
+  var holdSeconds = 0;
+  var paused = false;
+
+  function appEl() { return document.getElementById('app'); }
+  function pauseBtn() { return document.getElementById('pauseBtn'); }
+
+  function elapsedSec() {
+    if (paused) return holdSeconds;
+    return holdSeconds + (Date.now() - phaseStart) / 1000;
+  }
+
+  async function callServer(action, extra) {
+    var payload = { action: action, pin: pin };
+    if (extra) { for (var k in extra) { payload[k] = extra[k]; } }
+    var res = await fetch(FN, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY },
+      body: JSON.stringify(payload)
+    });
+    var data = {};
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok) { var err = new Error(data.error || ('Request failed: ' + res.status)); err.code = data.code; throw err; }
+    return data;
+  }
+
+  function renderGate(message) {
+    pauseBtn().style.display = 'none';
+    appEl().innerHTML = '<div class="card center"><h2 style="margin-top:0">Enter your test code</h2><p class="hint">Your teacher gave you a 5-character code. Type it below to begin.</p><input class="pin" id="pinInput" maxlength="5" autocomplete="off"><div class="err" id="gateErr">' + (message || '') + '</div><div style="margin-top:18px"><button class="btn" id="goBtn" type="button">Start test</button></div></div>';
+    var inp = document.getElementById('pinInput');
+    inp.focus();
+    inp.addEventListener('input', function () { this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); });
+    function submit() {
+      var v = inp.value.trim();
+      if (v.length < 5) { document.getElementById('gateErr').textContent = 'Please enter all 5 characters.'; return; }
+      pin = v;
+      enterSession();
+    }
+    document.getElementById('goBtn').onclick = submit;
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); });
+  }
+
+  async function enterSession() {
+    try {
+      var data = await callServer('enter');
+      if (data.paused) {
+        paused = true;
+        requirePinResume = !!data.require_pin_resume;
+        firstName = data.first_name || firstName;
+        renderBreak(true);
+        return;
+      }
+      firstName = data.first_name || firstName;
+      requirePinResume = !!data.require_pin_resume;
+      passage = data.passage;
+      phase = data.phase;
+      qIndex = data.q_index;
+      holdSeconds = Number(data.hold_seconds || 0);
+      paused = false;
+      phaseStart = Date.now();
+      pauseBtn().style.display = 'inline-block';
+      if (phase === 'reading') { renderReading(); }
+      else if (phase === 'questions') { currentQuestion = data.question; renderQuestion(); }
+      else { renderDone(); }
+    } catch (err) {
+      renderGate(err.message || 'That code is not recognized.');
+    }
+  }
+
+  function renderReading() {
+    pauseBtn().style.display = 'inline-block';
+    appEl().innerHTML = '<div class="greet">Hi ' + esc(firstName) + '. Read the passage carefully, then tap the button when you are ready for the questions.</div><div class="card"><div class="read-instruction">Read the passage carefully now. You will be able to look back at it during the questions, but your reading time is being recorded.</div><div class="passage-title">' + esc(passage.title) + '</div><div class="passage-panel" id="passageBox">' + esc(passage.body) + '</div></div><div class="center"><button class="btn" id="readyBtn" type="button">Ready for questions &rarr;</button></div>';
+    var box = document.getElementById('passageBox');
+    if (box) box.scrollTop = 0;
+    document.getElementById('readyBtn').onclick = finishReading;
+  }
+
+  async function finishReading() {
+    try {
+      var secs = elapsedSec();
+      var data = await callServer('reading_done', { seconds: secs });
+      phase = 'questions';
+      qIndex = 0;
+      holdSeconds = 0;
+      phaseStart = Date.now();
+      currentQuestion = data.question;
+      renderQuestion();
+    } catch (err) { handleSessionError(err); }
+  }
+
+  function renderQuestion() {
+    pauseBtn().style.display = 'inline-block';
+    selectedOption = -1;
+    var q = currentQuestion;
+    var optsHtml = '';
+    for (var i = 0; i < q.options.length; i++) {
+      optsHtml += '<button class="opt" data-i="' + i + '" type="button">' + esc(q.options[i]) + '</button>';
+    }
+    appEl().innerHTML = '<div class="greet">Hi ' + esc(firstName) + '. Answer each question, then tap Submit.</div><div class="layout"><div class="col-passage"><div class="card" style="margin-bottom:0"><div class="passage-title">' + esc(passage.title) + '</div><div class="passage-panel" id="passageBox">' + esc(passage.body) + '</div></div></div><div class="col-question"><div class="q-card"><div class="q-progress">Question ' + (q.index + 1) + ' of ' + q.total + '</div><div class="q-text">' + esc(q.q) + '</div><div id="opts">' + optsHtml + '</div><button class="btn" id="submitBtn" type="button" style="width:100%;margin-top:6px">Submit answer</button></div></div></div>';
+    var box = document.getElementById('passageBox');
+    if (box) box.scrollTop = 0;
+    var optBtns = document.querySelectorAll('.opt');
+    for (var j = 0; j < optBtns.length; j++) {
+      optBtns[j].onclick = function () {
+        for (var x = 0; x < optBtns.length; x++) { optBtns[x].classList.remove('selected'); }
+        this.classList.add('selected');
+        selectedOption = Number(this.getAttribute('data-i'));
+      };
+    }
+    document.getElementById('submitBtn').onclick = submitAnswer;
+  }
+
+  async function submitAnswer() {
+    if (selectedOption < 0) { alert('Pick an answer first.'); return; }
+    try {
+      var secs = elapsedSec();
+      var data = await callServer('submit_answer', { selected: selectedOption, seconds: secs });
+      if (data.done) { renderDone(data); return; }
+      qIndex++;
+      holdSeconds = 0;
+      phaseStart = Date.now();
+      currentQuestion = data.question;
+      renderQuestion();
+    } catch (err) { handleSessionError(err); }
+  }
+
+  function renderDone(data) {
+    pauseBtn().style.display = 'none';
+    var scoreLine = '';
+    if (data && typeof data.score_pct === 'number') {
+      scoreLine = '<p style="font-size:15px;color:#6b7280;margin-top:14px">Your results have been saved. Great work, ' + esc(firstName) + '!</p>';
+    }
+    appEl().innerHTML = '<div class="card center"><div class="done-icon">&#10003;</div><div class="done-title">Test Complete</div><p style="font-size:16px">You can close this window now.</p>' + scoreLine + '</div>';
+  }
+
+  function renderBreak(fromEnter) {
+    pauseBtn().style.display = 'none';
+    var resumeBlock = '';
+    if (requirePinResume) {
+      resumeBlock = '<p class="break-sub">Type your code again to continue where you left off.</p><input class="pin" id="resumePin" maxlength="5" autocomplete="off" style="margin-bottom:18px"><div class="err" id="breakErr"></div><button class="btn" id="resumeBtn" type="button">Resume</button>';
+    } else {
+      resumeBlock = '<p class="break-sub">Tap Resume when you are ready to continue.</p><button class="btn" id="resumeBtn" type="button">Resume</button>';
+    }
+    appEl().innerHTML = '';
+    var overlay = document.createElement('div');
+    overlay.className = 'break-screen';
+    overlay.id = 'breakOverlay';
+    overlay.innerHTML = '<div class="breath"></div><div class="break-title">Break in progress</div>' + resumeBlock;
+    document.body.appendChild(overlay);
+    if (requirePinResume) {
+      var rinp = document.getElementById('resumePin');
+      if (rinp) {
+        rinp.focus();
+        rinp.addEventListener('input', function () { this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); });
+      }
+    }
+    document.getElementById('resumeBtn').onclick = doResume;
+  }
+
+  async function doResume() {
+    if (requirePinResume) {
+      var rinp = document.getElementById('resumePin');
+      var v = rinp ? rinp.value.trim() : '';
+      if (v.length < 5) { document.getElementById('breakErr').textContent = 'Type your 5-character code to resume.'; return; }
+      pin = v;
+    }
+    try {
+      var data = await callServer('resume');
+      var ov = document.getElementById('breakOverlay');
+      if (ov) ov.parentNode.removeChild(ov);
+      paused = false;
+      holdSeconds = Number(data.hold_seconds || 0);
+      phaseStart = Date.now();
+      phase = data.phase;
+      qIndex = data.q_index;
+      pauseBtn().style.display = 'inline-block';
+      if (phase === 'reading') { renderReading(); }
+      else {
+        var qdata = await callServer('enter');
+        currentQuestion = qdata.question;
+        renderQuestion();
+      }
+    } catch (err) { handleSessionError(err); }
+  }
+
+  async function doPause() {
+    try {
+      var secs = elapsedSec();
+      await callServer('pause', { seconds: secs });
+      paused = true;
+      holdSeconds = secs;
+      renderBreak(false);
+    } catch (err) { handleSessionError(err); }
+  }
+
+  function handleSessionError(err) {
+    var code = err.code || '';
+    if (code === 'WRONG_PIN' || code === 'EXPIRED' || code === 'COMPLETED' || code === 'PAUSED_OUT') {
+      var ov = document.getElementById('breakOverlay');
+      if (ov) ov.parentNode.removeChild(ov);
+      paused = false;
+      renderGate(err.message);
+    } else {
+      alert(err.message || 'Something went wrong. Tell your teacher.');
+    }
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  pauseBtn().onclick = doPause;
+  renderGate('');
+</script>
+</body>
+</html>
