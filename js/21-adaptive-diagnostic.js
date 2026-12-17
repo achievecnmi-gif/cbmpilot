@@ -2,7 +2,8 @@
 // Cloud port of the offline ReadPilot adaptive engine for CBMPilot.
 // Entry: openDiagnosticSetup(studentId) — wired from the student profile button.
 // Results save to diagnostic_results; listening audio streams from the
-// private diagnostic-audio bucket via signed URLs. No backslash escapes here.
+// private diagnostic-audio bucket via authenticated download + blob URL.
+// v2026-12-18a: audio fetch rebuilt (download + blob instead of signed URLs).
 
 var diagState = {
   studentId: null, subject: "", levelIndex: 0, qIndex: 0, score: 0, selected: null,
@@ -42,10 +43,14 @@ function diagAudioBase(level) {
   return i >= 0 ? p.slice(i + 1) : p;
 }
 
-async function diagSignedUrl(file) {
-  var r = await sb.storage.from("diagnostic-audio").createSignedUrl(file, 3600);
-  if (r.error) throw new Error(r.error.message || "Signed URL failed");
-  return r.signedUrl;
+async function diagFetchAudioBlob(file) {
+  var r = await sb.storage.from("diagnostic-audio").download(file);
+  if (r.error) throw new Error(r.error.message || "Storage download failed");
+  var b = r.data;
+  if (!b || !b.type || b.type.indexOf("audio") !== 0) {
+    b = new Blob([b], { type: "audio/mpeg" });
+  }
+  return b;
 }
 
 function diagUnitWord() {
@@ -218,14 +223,15 @@ async function diagRenderAudioPhase() {
     diagState.audioPhase = false; diagState.qIndex = 0; diagRenderQuestion();
   };
   try {
-    var url = await diagSignedUrl(diagAudioBase(level));
-    diagState.audioPlayer = new Audio(url);
+    var blob = await diagFetchAudioBlob(diagAudioBase(level));
+    var objUrl = URL.createObjectURL(blob);
+    diagState.audioPlayer = new Audio(objUrl);
     diagState.audioPlayer.onended = function () {
       var rb = document.getElementById("dg_ready"); if (rb) rb.classList.remove("hidden");
     };
     diagState.audioPlayer.onerror = function () {
       var s = document.getElementById("dg_audio_status");
-      if (s) s.textContent = "Audio could not be played. Check the diagnostic-audio bucket.";
+      if (s) s.textContent = "Audio downloaded but could not play. The file may not be a valid MP3.";
       var rb = document.getElementById("dg_ready"); if (rb) rb.classList.remove("hidden");
     };
   } catch (e) {
@@ -352,11 +358,6 @@ function diagReplayQuestion() {
 
 function diagSelect(i, btn) {
   var all = document.querySelectorAll("[data-diagopt]");
-  for (var a = 0; a < all.length; a++) {
-    all[a].style.background = all[a].style.borderColor = "";
-    all[a].style.color = "";
-    if (all[a].className.indexOf("listening") >= 0) {}
-  }
   for (var b = 0; b < all.length; b++) {
     var el = all[b];
     el.style.background = "white";
