@@ -19,13 +19,14 @@ function sparkSVG(results) {
 function sidebar(active) {
   const whoName = esc((profile && profile.full_name) || (session && session.user.email) || "");
   const whoAv = initials((profile && profile.full_name) || "", "");
-  return '<div class="sidebar"><div class="logo" style="margin:6px 4px 16px"><span class="sq">C</span><span class="name">CBMPilot</span></div><div class="nav-item' + (active === "caseload" ? " active" : "") + '" id="navCaseload"><span>&#128101;</span><div>Caseload<div class="sub">' + students.length + ' students</div></div></div><div class="nav-item"><span>&#128202;</span><div>Probes<div class="sub">Fluency / Math</div></div></div><div class="nav-item' + (active === "passage-bank" ? " active" : "") + '" id="navPassageBank"><span>&#128214;</span><div>Passage Bank<div class="sub">Reading texts</div></div></div><div class="nav-item' + (active === "schedule" ? " active" : "") + '" id="navSchedule"><span>&#128197;</span><div>Schedule<div class="sub">Pull-out calendar</div></div></div><div class="nav-item"><span>&#128203;</span><div>Compliance<div class="sub">Minutes log</div></div></div><div class="nav-item" id="navReports"><span>&#128196;</span><div>Reports<div class="sub">Print / parents</div></div></div><div class="nav-add" id="navAdd">+ New student</div><div class="side-foot"><div class="storage">CLOUD SYNC<div class="bar"><span></span></div>Live via Supabase &middot; any device</div><div class="who"><span class="av">' + whoAv + '</span><div>' + whoName + '</div></div><div class="signout" id="signout">Sign out</div></div></div>';
+  return '<div class="sidebar"><div class="logo" style="margin:6px 4px 16px"><span class="sq">C</span><span class="name">CBMPilot</span></div><div class="nav-item' + (active === "caseload" ? " active" : "") + '" id="navCaseload"><span>&#128101;</span><div>Caseload<div class="sub">' + students.length + ' students</div></div></div><div class="nav-item"><span>&#128202;</span><div>Probes<div class="sub">Fluency / Math</div></div></div><div class="nav-item' + (active === "passage-bank" ? " active" : "") + '" id="navPassageBank"><span>&#128214;</span><div>Passage Bank<div class="sub">Reading texts</div></div></div><div class="nav-item' + (active === "skill-builder" ? " active" : "") + '" id="navSkillBuilder"><span>&#127891;</span><div>Skill Builder Lesson<div class="sub">Comprehension lessons</div></div></div><div class="nav-item' + (active === "schedule" ? " active" : "") + '" id="navSchedule"><span>&#128197;</span><div>Schedule<div class="sub">Pull-out calendar</div></div></div><div class="nav-item"><span>&#128203;</span><div>Compliance<div class="sub">Minutes log</div></div></div><div class="nav-item" id="navReports"><span>&#128196;</span><div>Reports<div class="sub">Print / parents</div></div></div><div class="nav-add" id="navAdd">+ New student</div><div class="side-foot"><div class="storage">CLOUD SYNC<div class="bar"><span></span></div>Live via Supabase &middot; any device</div><div class="who"><span class="av">' + whoAv + '</span><div>' + whoName + '</div></div><div class="signout" id="signout">Sign out</div></div></div>';
 }
 
 function wireSidebar() {
   const nc = document.getElementById("navCaseload"); if (nc) nc.onclick = function () { location.hash = "#/"; };
   const ns = document.getElementById("navSchedule"); if (ns) ns.onclick = function () { location.hash = "#/schedule"; };
   const npb = document.getElementById("navPassageBank"); if (npb) npb.onclick = function () { location.hash = "#/passage-bank"; };
+  const nsb = document.getElementById("navSkillBuilder"); if (nsb) nsb.onclick = function () { if (typeof openSkillBuilderPicker === "function") { openSkillBuilderPicker(null); } };
   const na = document.getElementById("navAdd"); if (na) na.onclick = openStudentModal;
   const nr = document.getElementById("navReports"); if (nr) nr.onclick = function () { openComplianceModal('caseload', null); };
   const so = document.getElementById("signout"); if (so) so.onclick = signOut;
@@ -92,6 +93,8 @@ function renderProfile() {
       goalsHtml += '<div class="goalcard"><div style="flex:1"><div class="gtitle">' + esc(g.subject) + spark + '</div>' + sentenceHtml + '<div class="gmeta">Target ' + esc(g.target_score) + ' ' + units + (g.baseline != null ? ' (from ' + esc(g.baseline) + ')' : '') + ' &middot; Current ' + (g.current_score == null ? "-" : esc(g.current_score) + ' ' + units) + ' &middot; Due ' + esc(g.deadline) + (lastRes ? ' &middot; Last entry ' + esc(lastRes.test_date) + lastSkill : '') + '</div></div><div style="display:flex;gap:8px;align-items:center">' + ring(pct) + primaryBtn + secondaryBtn + '<button class="btn sm" data-delgoal="' + g.id + '">Delete</button></div></div>';
     }
   }
+  let draftChip = "";
+  if (typeof probeDraftInfo === "function") { draftChip = probeDraftInfo(s.id) || ""; }
   let complianceHtml = "";
   if (curMandates.length === 0) {
     complianceHtml = '<div class="hint">No mandates set yet. Add a service mandate to start tracking compliance minutes.</div><button class="btn primary sm" id="btnAddMandate">+ Add mandate</button>';
@@ -111,12 +114,15 @@ function renderProfile() {
     }
     complianceHtml += '<button class="btn sm" id="btnAddMandate" style="margin-top:4px">+ Add another mandate</button>';
   }
-  app.innerHTML = '<div class="shell">' + sidebar("caseload") + '<div class="main"><div class="back" id="backBtn">&larr; Back to caseload</div><div class="toprow"><div><h1>' + esc(s.first_name) + ' ' + esc(s.last_name) + '</h1><div class="sub">Gr ' + esc(s.grade === 0 ? 'K' : s.grade || "-") + ' &middot; ' + esc(s.eligibility || "-") + ' &middot; ' + school + '</div></div><div class="topbtns"><button class="btn" id="btnProgress">Progress report</button><button class="btn primary" id="btnAddGoal">+ Add goal</button></div></div><div class="section"><h2>Goals &amp; Probes</h2>' + goalsHtml + '</div><div class="section"><h2>Weekly Compliance</h2>' + complianceHtml + '</div></div></div>';
+  app.innerHTML = '<div class="shell">' + sidebar("caseload") + '<div class="main"><div class="back" id="backBtn">&larr; Back to caseload</div><div class="toprow"><div><h1>' + esc(s.first_name) + ' ' + esc(s.last_name) + '</h1><div class="sub">Gr ' + esc(s.grade === 0 ? 'K' : s.grade || "-") + ' &middot; ' + esc(s.eligibility || "-") + ' &middot; ' + school + '</div></div><div class="topbtns"><button class="btn" id="btnSkillLesson">Skill Lesson</button><button class="btn" id="btnProgress">Progress report</button><button class="btn primary" id="btnAddGoal">+ Add goal</button></div></div>' + draftChip + '<div class="section"><h2>Goals &amp; Probes</h2>' + goalsHtml + '</div><div class="section"><h2>Weekly Compliance</h2>' + complianceHtml + '</div></div></div>';
   wireSidebar();
   document.getElementById("backBtn").onclick = function () { location.hash = "#/"; };
   document.getElementById("btnAddGoal").onclick = function () { openGoalModal(); };
   document.getElementById("btnProgress").onclick = function () { printProgressReport(); };
   document.getElementById("btnAddMandate").onclick = function () { openMandateModal(); };
+  const bsl = document.getElementById("btnSkillLesson"); if (bsl) bsl.onclick = function () { if (typeof openSkillLessonForStudent === "function") { openSkillLessonForStudent(s.id); } };
+  const crb = document.getElementById("chipResumeDraft"); if (crb) crb.onclick = function () { if (typeof resumeProbeDraft === "function") { resumeProbeDraft(s.id); } };
+  const cdb = document.getElementById("chipDiscardDraft"); if (cdb) cdb.onclick = function () { if (typeof discardProbeDraft === "function") { discardProbeDraft(s.id); } };
   for (const b of document.querySelectorAll("[data-probe]")) { b.onclick = function () { location.hash = "#/probe/" + b.dataset.probe; }; }
   for (const b of document.querySelectorAll("[data-record]")) { b.onclick = function () { openRecordModal(b.dataset.record); }; }
   for (const b of document.querySelectorAll("[data-delgoal]")) { b.onclick = function () { deleteGoal(b.dataset.delgoal); }; }
