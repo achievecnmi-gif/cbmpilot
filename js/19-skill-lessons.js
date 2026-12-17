@@ -1,29 +1,34 @@
 // js/19-skill-lessons.js
 // Skill Builder Lesson: context clues, main idea, sequencing.
-// Two entry points:
-//   openSkillBuilderPicker(null)        — sidebar "Skill Builder Lesson" (opens student picker first)
-//   openSkillLessonForStudent(studentId) — student page button (goes straight to skill picker)
-//
-// Reads  : skill_instruction_passages, student_skill_usage
-// Writes : student_skill_usage (when "Mark Complete" is clicked)
+// Entry points:
+//   openSkillBuilderPicker(null)         — sidebar (student picker first)
+//   openSkillLessonForStudent(studentId) — student page button
+// v2026-12-17b: surfaces DB errors in modal; findStudent falls back to curStudent.
 
-var _skillPassages = [];       // all passages from the bank
-var _skillUsageSet = new Set(); // passage_id UUIDs used by the current student
+var _skillPassages = [];
+var _skillUsageSet = new Set();
+var _skillLoadError = "";
 
-// ────────────────────────────────────────────────────────────────────────────
-// DB
-// ────────────────────────────────────────────────────────────────────────────
+// ── DB ──────────────────────────────────────────────────────────────────────
 
 async function loadSkillPassages() {
   if (_skillPassages.length) return _skillPassages;
+  _skillLoadError = "";
   try {
     const r = await sb.from("skill_instruction_passages")
       .select("*")
       .order("grade_band", { ascending: true })
       .order("passage_id", { ascending: true });
+    if (r.error) {
+      _skillLoadError = r.error.message || String(r.error);
+      _skillPassages = [];
+      return _skillPassages;
+    }
     _skillPassages = r.data || [];
+    if (!_skillPassages.length) _skillLoadError = "Table exists but contains 0 rows.";
   } catch (e) {
     _skillPassages = [];
+    _skillLoadError = (e && e.message) || String(e);
   }
   return _skillPassages;
 }
@@ -35,6 +40,7 @@ async function loadStudentSkillUsage(studentId) {
     const r = await sb.from("student_skill_usage")
       .select("passage_id")
       .eq("student_id", studentId);
+    if (r.error) { _skillLoadError = r.error.message || String(r.error); }
     (r.data || []).forEach(function (row) { _skillUsageSet.add(row.passage_id); });
   } catch (e) { /* table may not exist yet */ }
   return _skillUsageSet;
@@ -49,14 +55,12 @@ async function markSkillPassageUsed(studentId, passageId, note) {
   };
   const r = await sb.from("student_skill_usage")
     .upsert(payload, { onConflict: "student_id,passage_id" });
-  if (r.error) throw r.error;
+  if (r.error) throw new Error(r.error.message || String(r.error));
   _skillUsageSet.add(passageId);
   return true;
 }
 
-// ────────────────────────────────────────────────────────────────────────────
-// Entry points
-// ────────────────────────────────────────────────────────────────────────────
+// ── Entry points ────────────────────────────────────────────────────────────
 
 function openSkillLessonForStudent(studentId) {
   openSkillBuilderPicker(studentId);
@@ -66,7 +70,13 @@ async function openSkillBuilderPicker(studentIdOrNull) {
   injectSkillCSS();
   await loadSkillPassages();
   if (!_skillPassages.length) {
-    openModal('<h3>Skill Builder</h3><div class="hint">No skill passages are loaded yet. Check that the skill_instruction_passages table has data.</div><div class="actions"><button class="btn" id="sk_close">Close</button></div>');
+    openModal(
+      '<h3>Skill Builder</h3>' +
+      '<div class="hint">No skill passages loaded.' +
+      (_skillLoadError ? '<div style="margin-top:8px;font-size:12px;color:#8a6d1e">Database says: ' + esc(_skillLoadError) + '</div>' : '') +
+      '<div style="margin-top:8px;font-size:12px;color:#8a6d1e">If the SQL editor shows 24 rows but the app shows this, Row Level Security is blocking reads — run the RLS policy script.</div></div>' +
+      '<div class="actions"><button class="btn" id="sk_close">Close</button></div>'
+    );
     document.getElementById("sk_close").onclick = closeModal;
     return;
   }
@@ -78,12 +88,13 @@ async function openSkillBuilderPicker(studentIdOrNull) {
   }
 }
 
-// ────────────────────────────────────────────────────────────────────────────
-// Stage 1 — Student picker (only when opened from the sidebar)
-// ────────────────────────────────────────────────────────────────────────────
+// ── Stage 1: student picker (sidebar entry) ─────────────────────────────────
 
 function renderSkillStudentPicker() {
-  const list = (typeof students !== "undefined" ? students : []) || [];
+  let list = ((typeof students !== "undefined" ? students : []) || []).slice();
+  if (typeof curStudent !== "undefined" && curStudent && !list.some(function (s) { return s.id === curStudent.id; })) {
+    list.unshift(curStudent);
+  }
   let rows = "";
   if (!list.length) {
     rows = '<div class="hint" style="margin:10px 0">No students on your caseload yet.</div>';
@@ -112,17 +123,14 @@ function renderSkillStudentPicker() {
   });
 }
 
-// ────────────────────────────────────────────────────────────────────────────
-// Stage 2 — Skill → Grade → Passage picker
-// ────────────────────────────────────────────────────────────────────────────
+// ── Stage 2: skill → grade → passage ────────────────────────────────────────
 
 function renderSkillStage(studentId, skill, grade) {
   const st = findStudent(studentId);
   if (!st) { closeModal(); return; }
 
-  // Skill cards (always shown at the top of this stage)
   const skills = [
-    { key: "Context Clues", icon: "&#128270;", sub: "Figure out new words from nearby text" },
+    { key: "Context Clues", icon: "&#128269;", sub: "Figure out new words from nearby text" },
     { key: "Main Idea",     icon: "&#127919;", sub: "Find the central point and its details" },
     { key: "Sequencing",    icon: "&#128256;", sub: "Put steps or events in order" }
   ];
@@ -134,7 +142,6 @@ function renderSkillStage(studentId, skill, grade) {
       '<div class="sk-skill-sub">' + s.sub + '</div></div></div>';
   }).join("");
 
-  // Grade dropdown (only shown after a skill is chosen)
   let gradeHtml = "";
   if (skill) {
     const availBands = gradeBandsForSkill(skill);
@@ -151,7 +158,6 @@ function renderSkillStage(studentId, skill, grade) {
     }
   }
 
-  // Passage list (only after skill + grade)
   let listHtml = "";
   if (skill && grade) {
     const list = passagesFor(studentId, skill, grade);
@@ -217,6 +223,7 @@ function renderSkillStage(studentId, skill, grade) {
 function findStudent(sid) {
   const list = (typeof students !== "undefined" ? students : []) || [];
   for (let i = 0; i < list.length; i++) if (list[i].id === sid) return list[i];
+  if (typeof curStudent !== "undefined" && curStudent && curStudent.id === sid) return curStudent;
   return null;
 }
 
@@ -232,9 +239,7 @@ function passagesFor(studentId, skill, grade) {
   });
 }
 
-// ────────────────────────────────────────────────────────────────────────────
-// Stage 3 — Lesson screen
-// ────────────────────────────────────────────────────────────────────────────
+// ── Stage 3: lesson screen ──────────────────────────────────────────────────
 
 function renderSkillLesson(studentId, p) {
   const st = findStudent(studentId);
@@ -261,7 +266,7 @@ function renderSkillLesson(studentId, p) {
             '<input type="checkbox" id="sk_showkey">' +
             '<span>Show Teacher Key</span>' +
           '</label>' +
-          '<div class="sub" style="font-size:12px;color:#6b7280;margin-left:26px">Answers are hidden from the student view and the print handout.</div>' +
+          '<div class="sub" style="font-size:12px;color:#6b7280;margin-left:26px">Answers stay hidden in the print handout.</div>' +
         '</div>' +
         '<div class="sk-teacher-key" id="sk_keybox" style="display:none">' + keyHtml + '</div>' +
       '</div>' +
@@ -277,7 +282,6 @@ function renderSkillLesson(studentId, p) {
     document.getElementById("sk_keybox").style.display = this.checked ? "block" : "none";
   };
   document.getElementById("sk_back2").onclick = function () {
-    // return to the picker at the same skill/grade
     renderSkillStage(studentId, p.skill, Number(p.grade_band));
   };
   document.getElementById("sk_print").onclick = function () {
@@ -344,9 +348,7 @@ function openCompleteModal(studentId, p) {
       const note = (document.getElementById("sk_note").value || "").trim();
       await markSkillPassageUsed(studentId, p.id, note);
       closeModal();
-      // Refresh the picker so the passage is now grayed
       renderSkillStage(studentId, p.skill, Number(p.grade_band));
-      // Also refresh the student profile if we're on it
       if (typeof renderProfile === "function" && typeof curStudent !== "undefined" && curStudent && curStudent.id === studentId) {
         renderProfile();
       }
@@ -357,9 +359,7 @@ function openCompleteModal(studentId, p) {
   };
 }
 
-// ────────────────────────────────────────────────────────────────────────────
-// Print handout (student-facing only — teacher key is NOT printed)
-// ────────────────────────────────────────────────────────────────────────────
+// ── Print handout (student-facing only) ─────────────────────────────────────
 
 function printSkillLesson(student, p) {
   const el = document.getElementById("reportPrint");
@@ -385,65 +385,62 @@ function printSkillLesson(student, p) {
   setTimeout(function () { el.innerHTML = ""; }, 600);
 }
 
-// ────────────────────────────────────────────────────────────────────────────
-// CSS (injected once)
-// ────────────────────────────────────────────────────────────────────────────
+// ── CSS (injected once) ─────────────────────────────────────────────────────
 
 function injectSkillCSS() {
   if (document.getElementById("sk-styles")) return;
   const s = document.createElement("style");
   s.id = "sk-styles";
-  s.textContent = `
-    .sk-skill-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:6px}
-    .sk-skill-card{display:flex;gap:12px;align-items:flex-start;background:#f7f9fb;border:1px solid #e5e9ef;border-radius:10px;padding:14px;cursor:pointer;transition:all .15s}
-    .sk-skill-card:hover{border-color:#1c7a5a;background:#f0f7f4}
-    .sk-skill-card.sk-active{border-color:#1c7a5a;background:#e3f1ea;box-shadow:0 0 0 2px rgba(28,122,90,.15)}
-    .sk-skill-icon{font-size:22px;line-height:1}
-    .sk-skill-title{font-weight:700;color:#1c4d40;font-size:14px}
-    .sk-skill-sub{font-size:12px;color:#6b7280;line-height:1.4;margin-top:2px}
-    .sk-passage-list{display:flex;flex-direction:column;gap:6px}
-    .sk-passage-row{display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid #e5e9ef;border-radius:8px;padding:12px 14px;cursor:pointer;transition:all .12s}
-    .sk-passage-row:not(.sk-used):hover{border-color:#1c7a5a;background:#f0f7f4}
-    .sk-passage-row.sk-used{background:#f3f4f6;opacity:.65;cursor:not-allowed}
-    .sk-passage-row.sk-used .sk-p-title{text-decoration:line-through;color:#8a8272}
-    .sk-p-title{font-weight:600;color:#1c4d40;font-size:14px}
-    .sk-p-sub{font-size:12px;color:#6b7280;margin-top:2px}
-    .sk-arrow{color:#1c7a5a;font-weight:700;font-size:16px}
-    .sk-lesson-root{max-width:780px}
-    .sk-lesson-header{border-bottom:1px solid #e5e9ef;padding-bottom:12px;margin-bottom:10px}
-    .sk-lesson-eyebrow{font-size:11px;font-weight:700;letter-spacing:.8px;color:#1c7a5a;text-transform:uppercase}
-    .sk-lesson-passage{background:#fafbfc;border:1px solid #e5e9ef;border-radius:10px;padding:22px 26px;font-size:16px;line-height:1.75;color:#1f2937}
-    .sk-lesson-passage p{margin:0 0 14px}
-    .sk-lesson-passage p:last-child{margin-bottom:0}
-    .sk-teacher-key{margin-top:12px;background:#fffaf0;border:1px dashed #e9c67a;border-radius:10px;padding:16px 18px}
-    .sk-key-head{font-weight:700;color:#7a5a1e;font-size:13px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
-    .sk-key-row{display:flex;gap:14px;padding:6px 0;border-bottom:1px dashed #f0dca8}
-    .sk-key-row:last-child{border-bottom:0}
-    .sk-key-word{font-weight:700;color:#1c4d40;min-width:140px}
-    .sk-key-clue{color:#374151;font-size:14px}
-    .sk-key-main{background:#fff;padding:10px 12px;border-left:3px solid #1c7a5a;color:#1c4d40;font-style:italic;border-radius:0 6px 6px 0}
-    .sk-key-details{margin:10px 0 0;padding-left:20px;color:#374151;font-size:14px}
-    .sk-key-details li{margin:3px 0}
-    .sk-key-steps{margin:6px 0 0;padding-left:22px;color:#374151;font-size:14px}
-    .sk-key-steps li{margin:4px 0}
-    .sk-student-list{display:flex;flex-direction:column;gap:6px}
-    .sk-student-row{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid #e5e9ef;border-radius:8px;padding:10px 14px;cursor:pointer;transition:all .12s}
-    .sk-student-row:hover{border-color:#1c7a5a;background:#f0f7f4}
-
-    @media print{
-      body *{visibility:hidden}
-      #reportPrint, #reportPrint *{visibility:visible}
-      #reportPrint{position:absolute;left:0;top:0;width:100%;padding:24px}
-      .sk-print-wrap{max-width:720px;margin:0 auto;font-family:Georgia,serif;color:#000}
-      .sk-print-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #000;padding-bottom:10px;margin-bottom:14px}
-      .sk-print-brand{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#555}
-      .sk-print-student{font-size:12px;color:#333;text-align:right}
-      .sk-print-wrap h1{font-size:22px;margin:4px 0 2px;color:#000}
-      .sk-print-meta{font-size:11px;color:#555;margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid #ccc}
-      .sk-print-body{font-size:13px;line-height:1.65}
-      .sk-print-body p{margin:0 0 10px}
-      .sk-print-foot{margin-top:28px;font-size:12px;color:#333;border-top:1px solid #ccc;padding-top:10px}
-    }
-  `;
+  s.textContent = [
+    ".sk-skill-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:6px}",
+    ".sk-skill-card{display:flex;gap:12px;align-items:flex-start;background:#f7f9fb;border:1px solid #e5e9ef;border-radius:10px;padding:14px;cursor:pointer;transition:all .15s}",
+    ".sk-skill-card:hover{border-color:#1c7a5a;background:#f0f7f4}",
+    ".sk-skill-card.sk-active{border-color:#1c7a5a;background:#e3f1ea;box-shadow:0 0 0 2px rgba(28,122,90,.15)}",
+    ".sk-skill-icon{font-size:22px;line-height:1}",
+    ".sk-skill-title{font-weight:700;color:#1c4d40;font-size:14px}",
+    ".sk-skill-sub{font-size:12px;color:#6b7280;line-height:1.4;margin-top:2px}",
+    ".sk-passage-list{display:flex;flex-direction:column;gap:6px}",
+    ".sk-passage-row{display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid #e5e9ef;border-radius:8px;padding:12px 14px;cursor:pointer;transition:all .12s}",
+    ".sk-passage-row:not(.sk-used):hover{border-color:#1c7a5a;background:#f0f7f4}",
+    ".sk-passage-row.sk-used{background:#f3f4f6;opacity:.65;cursor:not-allowed}",
+    ".sk-passage-row.sk-used .sk-p-title{text-decoration:line-through;color:#8a8272}",
+    ".sk-p-title{font-weight:600;color:#1c4d40;font-size:14px}",
+    ".sk-p-sub{font-size:12px;color:#6b7280;margin-top:2px}",
+    ".sk-arrow{color:#1c7a5a;font-weight:700;font-size:16px}",
+    ".sk-lesson-root{max-width:780px}",
+    ".sk-lesson-header{border-bottom:1px solid #e5e9ef;padding-bottom:12px;margin-bottom:10px}",
+    ".sk-lesson-eyebrow{font-size:11px;font-weight:700;letter-spacing:.8px;color:#1c7a5a;text-transform:uppercase}",
+    ".sk-lesson-passage{background:#fafbfc;border:1px solid #e5e9ef;border-radius:10px;padding:22px 26px;font-size:16px;line-height:1.75;color:#1f2937}",
+    ".sk-lesson-passage p{margin:0 0 14px}",
+    ".sk-lesson-passage p:last-child{margin-bottom:0}",
+    ".sk-teacher-key{margin-top:12px;background:#fffaf0;border:1px dashed #e9c67a;border-radius:10px;padding:16px 18px}",
+    ".sk-key-head{font-weight:700;color:#7a5a1e;font-size:13px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}",
+    ".sk-key-row{display:flex;gap:14px;padding:6px 0;border-bottom:1px dashed #f0dca8}",
+    ".sk-key-row:last-child{border-bottom:0}",
+    ".sk-key-word{font-weight:700;color:#1c4d40;min-width:140px}",
+    ".sk-key-clue{color:#374151;font-size:14px}",
+    ".sk-key-main{background:#fff;padding:10px 12px;border-left:3px solid #1c7a5a;color:#1c4d40;font-style:italic;border-radius:0 6px 6px 0}",
+    ".sk-key-details{margin:10px 0 0;padding-left:20px;color:#374151;font-size:14px}",
+    ".sk-key-details li{margin:3px 0}",
+    ".sk-key-steps{margin:6px 0 0;padding-left:22px;color:#374151;font-size:14px}",
+    ".sk-key-steps li{margin:4px 0}",
+    ".sk-student-list{display:flex;flex-direction:column;gap:6px}",
+    ".sk-student-row{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid #e5e9ef;border-radius:8px;padding:10px 14px;cursor:pointer;transition:all .12s}",
+    ".sk-student-row:hover{border-color:#1c7a5a;background:#f0f7f4}",
+    "@media print{",
+    "body *{visibility:hidden}",
+    "#reportPrint, #reportPrint *{visibility:visible}",
+    "#reportPrint{position:absolute;left:0;top:0;width:100%;padding:24px}",
+    ".sk-print-wrap{max-width:720px;margin:0 auto;font-family:Georgia,serif;color:#000}",
+    ".sk-print-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #000;padding-bottom:10px;margin-bottom:14px}",
+    ".sk-print-brand{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#555}",
+    ".sk-print-student{font-size:12px;color:#333;text-align:right}",
+    ".sk-print-wrap h1{font-size:22px;margin:4px 0 2px;color:#000}",
+    ".sk-print-meta{font-size:11px;color:#555;margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid #ccc}",
+    ".sk-print-body{font-size:13px;line-height:1.65}",
+    ".sk-print-body p{margin:0 0 10px}",
+    ".sk-print-foot{margin-top:28px;font-size:12px;color:#333;border-top:1px solid #ccc;padding-top:10px}",
+    "}"
+  ].join("");
   document.head.appendChild(s);
 }
