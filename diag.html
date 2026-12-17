@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CBMPilot Student Assessment</title>
+<style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; color: #333; display: flex; justify-content: center; padding: 20px; margin: 0; }
+    .container { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); max-width: 900px; width: 100%; }
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e0e0e0; padding-bottom: 15px; margin-bottom: 20px; }
+    .hidden { display: none !important; }
+    .btn { padding: 12px 25px; font-size: 1em; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; margin-right: 10px; }
+    .btn-primary { background-color: #0056b3; color: white; }
+    .btn:disabled { background-color: #ccc; cursor: not-allowed; }
+    .controls { margin-top: 25px; display: flex; justify-content: center; gap: 10px; }
+    .code-input { font-size: 2em; text-align: center; width: 220px; padding: 10px; margin: 0 auto; display: block; letter-spacing: 6px; }
+    .msg { text-align: center; color: #c0392b; margin-top: 12px; font-size: 0.95em; min-height: 20px; }
+    .progress-bar { font-weight: bold; color: #0056b3; }
+    .passage-container { background-color: #f9f9f9; border: 1px solid #ddd; border-left: 5px solid #0056b3; padding: 20px; font-size: 1.1em; line-height: 1.6; border-radius: 4px; max-height: 300px; overflow-y: auto; margin-bottom: 10px; }
+    .tts-btn { background: none; border: 1px solid #0056b3; color: #0056b3; padding: 8px 16px; border-radius: 20px; cursor: pointer; font-size: 0.9em; margin-bottom: 20px; }
+    .question-text { font-size: 1.3em; font-weight: 600; margin-bottom: 20px; padding-top: 10px; border-top: 1px solid #eee; }
+    .options { display: flex; flex-direction: column; gap: 12px; }
+    .option-btn { padding: 15px 20px; font-size: 1.1em; border: 2px solid #ddd; border-radius: 8px; background: white; cursor: pointer; text-align: left; }
+    .option-btn.selected { border-color: #0056b3; background-color: #0056b3; color: white; }
+    .audio-player { text-align: center; margin: 30px 0; }
+    .play-btn { font-size: 1.4em; padding: 18px 36px; background-color: #0056b3; color: white; border: none; border-radius: 50px; cursor: pointer; }
+    .play-btn:disabled { background-color: #ccc; cursor: not-allowed; }
+    .replay-chances { font-size: 2em; margin: 15px 0; }
+    .replay-chances span { margin: 0 10px; cursor: pointer; }
+    .listening-options { display: flex; justify-content: center; gap: 30px; margin-top: 30px; }
+    .listening-btn { font-size: 2em; width: 100px; height: 100px; border: 3px solid #0056b3; border-radius: 50%; background: white; cursor: pointer; font-weight: bold; color: #0056b3; }
+    .listening-btn.selected { background: #0056b3; color: white; }
+    .ge-score { font-size: 3em; color: #0056b3; font-weight: bold; margin: 20px 0; text-align: center; }
+    .time-line { text-align: center; color: #555; font-size: 1.05em; margin-bottom: 10px; }
+    .roster-list { list-style-type: none; padding: 0; margin-top: 10px; border-top: 1px solid #eee; max-width: 500px; margin: 0 auto; }
+    .roster-list li { padding: 10px; border-bottom: 1px solid #eee; }
+    .note { text-align: center; font-size: 0.9em; color: #555; margin-top: 8px; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+<div class="container" id="code-screen">
+    <div class="header"><h2>Student Assessment</h2></div>
+    <p style="text-align:center;font-size:1.15em">Enter the six-digit code your teacher gave you.</p>
+    <input type="number" id="ds-code" class="code-input" placeholder="------">
+    <div class="controls"><button class="btn btn-primary" id="ds-begin">Begin</button></div>
+    <div class="msg" id="ds-msg"></div>
+</div>
+
+<div class="container hidden" id="quiz-screen">
+    <div class="header">
+        <h2>Assessment</h2>
+        <div class="progress-bar" id="ds-progress"></div>
+    </div>
+    <div id="quiz-content"></div>
+    <div class="controls">
+        <button class="btn btn-primary" id="ds-next" disabled>Next</button>
+    </div>
+</div>
+
+<div class="container hidden" id="results-screen">
+    <h2 style="text-align:center">Assessment Complete!</h2>
+    <p style="text-align:center">Your score has been sent to your teacher.</p>
+    <div class="ge-score" id="ds-ge">--</div>
+    <div class="time-line" id="ds-time"></div>
+    <h3 style="text-align:center;margin-top:20px">What you finished</h3>
+    <ul class="roster-list" id="ds-history"></ul>
+    <div class="note" id="ds-note"></div>
+</div>
+
+<script src="js/00-config.js"></script>
+<script src="js/20-adaptive-data.js"></script>
+<script src="js/22-diag-student.js"></script>
+</body>
+</html>
