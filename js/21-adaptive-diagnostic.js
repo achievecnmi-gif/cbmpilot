@@ -4,6 +4,7 @@
 // Results save to diagnostic_results; listening audio streams from the
 // private diagnostic-audio bucket via authenticated download + blob URL.
 // v2026-12-18a: audio fetch rebuilt (download + blob instead of signed URLs).
+// v2026-12-18b: portal-code minting ("Create code for student device").
 
 var diagState = {
   studentId: null, subject: "", levelIndex: 0, qIndex: 0, score: 0, selected: null,
@@ -100,7 +101,7 @@ async function openDiagnosticSetup(studentId) {
       '<div class="field"><label>Starting grade level</label><select id="dg_level"></select><div class="mini" id="dg_level_note" style="margin-top:6px;color:#8a6d1e"></div></div>' +
       '<div class="field"><label>Testing period</label><select id="dg_period">' + perOpts + "</select>" +
       '<div class="mini" style="margin-top:6px;color:#6b7280">Defaults by month (Aug-Oct Baseline, Nov-Feb Middle, Mar-Jun End). Override anytime.</div></div>' +
-      '<div class="actions"><button class="btn" id="dg_cancel">Cancel</button><button class="btn primary" id="dg_setup">Setup Test (Get PIN)</button></div>' +
+      '<div class="actions"><button class="btn" id="dg_cancel">Cancel</button><button class="btn" id="dg_mint">Create code for student device</button><button class="btn primary" id="dg_setup">Setup Test (Get PIN)</button></div>' +
     "</div>"
   );
   document.getElementById("dg_cancel").onclick = closeModal;
@@ -137,25 +138,87 @@ async function openDiagnosticSetup(studentId) {
   }
   subjSel.onchange = populateLevels;
   populateLevels();
-  document.getElementById("dg_setup").onclick = function () {
+
+  function readSetup() {
     var key = subjSel.value;
     var levels = DB_DIAG[key] || [];
-    if (key === "listening_vocab" || !levels.length) { alert("Coming Soon! Please select a different assessment type."); return; }
+    if (key === "listening_vocab" || !levels.length) { alert("Coming Soon! Please select a different assessment type."); return null; }
     var lid = lvlSel.value;
-    if (!lid) { alert("No starting level available for this selection yet."); return; }
-    var idx = -1;
-    for (var i = 0; i < levels.length; i++) if (levels[i].id === lid) idx = i;
-    if (idx < 0) { alert("Pick a starting level."); return; }
-    diagState.subject = key;
-    diagState.levelIndex = idx;
-    diagState.startLevelName = levels[idx].name;
-    diagState.period = document.getElementById("dg_period").value;
+    if (!lid) { alert("No starting level available for this selection yet."); return null; }
+    var found = null; var idx = -1;
+    for (var i = 0; i < levels.length; i++) if (levels[i].id === lid) { found = levels[i]; idx = i; }
+    if (!found) { alert("Pick a starting level."); return null; }
+    return { key: key, idx: idx, level: found, period: document.getElementById("dg_period").value };
+  }
+
+  document.getElementById("dg_setup").onclick = function () {
+    var setup = readSetup();
+    if (!setup) return;
+    diagState.subject = setup.key;
+    diagState.levelIndex = setup.idx;
+    diagState.startLevelName = setup.level.name;
+    diagState.period = setup.period;
     diagState.pin = Math.floor(100 + Math.random() * 900);
     diagPinScreen(st);
   };
+
+  document.getElementById("dg_mint").onclick = async function () {
+    var setup = readSetup();
+    if (!setup) return;
+    var audioUrls = {};
+    if (setup.key === "listening_comp") {
+      var llevels = DB_DIAG["listening_comp"];
+      for (var i = 0; i < llevels.length; i++) {
+        var base = diagAudioBase(llevels[i]);
+        try {
+          var sr = await sb.storage.from("diagnostic-audio").createSignedUrl(base, 86400);
+          if (sr.data && sr.data.signedUrl) audioUrls[base] = sr.data.signedUrl;
+        } catch (e) {}
+      }
+      if (Object.keys(audioUrls).length === 0) {
+        alert("No signed audio could be created. Check the diagnostic-audio bucket.");
+        return;
+      }
+    }
+    var code = ""; var free = false;
+    for (var t = 0; t < 8 && !free; t++) {
+      code = String(Math.floor(100000 + Math.random() * 900000));
+      var ex = await sb.from("diagnostic_sessions").select("id").eq("code", code).maybeSingle();
+      if (!ex.data) free = true;
+    }
+    if (!free) { alert("Could not mint a unique code. Try again."); return; }
+    var ins = await sb.from("diagnostic_sessions").insert({
+      code: code,
+      student_id: studentId,
+      teacher_id: (typeof session !== "undefined" && session && session.user) ? session.user.id : null,
+      subject: setup.key,
+      start_level_id: setup.level.id,
+      testing_period: setup.period,
+      status: "ready",
+      audio_urls: audioUrls
+    });
+    if (ins.error) { alert("Could not save the session: " + ins.error.message); return; }
+    diagShowCodeModal(code);
+  };
 }
 
-// ── PIN handoff ─────────────────────────────────────────────────────────────
+function diagShowCodeModal(code) {
+  openModal(
+    "<h3>Portal code ready</h3>" +
+    '<div class="ctx">Give this code to the student. They enter it on the student page from any device.</div>' +
+    '<div style="font-size:42px;font-weight:800;letter-spacing:10px;color:#1e3a5f;background:#eef3f9;border-radius:10px;padding:14px;text-align:center;margin:14px 0">' + code + "</div>" +
+    '<div class="hint" style="text-align:center;font-size:13px">Student address: <b>cbmpilot.org/diag.html</b><br>One student, one run &middot; code and audio links expire in 24 hours</div>' +
+    '<div class="actions" style="margin-top:16px"><button class="btn" id="dg_codecopy">Copy code</button><button class="btn primary" id="dg_codedone">Done</button></div>'
+  );
+  document.getElementById("dg_codecopy").onclick = function () {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(function () { alert("Copied: " + code); }, function () { alert(code); });
+    } else { alert(code); }
+  };
+  document.getElementById("dg_codedone").onclick = closeModal;
+}
+
+// ── PIN handoff (same-device flow, unchanged) ───────────────────────────────
 function diagPinScreen(st) {
   openModal(
     "<h3>Test Setup Complete</h3>" +
