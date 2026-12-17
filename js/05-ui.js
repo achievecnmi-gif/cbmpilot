@@ -114,13 +114,14 @@ function renderProfile() {
     }
     complianceHtml += '<button class="btn sm" id="btnAddMandate" style="margin-top:4px">+ Add another mandate</button>';
   }
-  app.innerHTML = '<div class="shell">' + sidebar("caseload") + '<div class="main"><div class="back" id="backBtn">&larr; Back to caseload</div><div class="toprow"><div><h1>' + esc(s.first_name) + ' ' + esc(s.last_name) + '</h1><div class="sub">Gr ' + esc(s.grade === 0 ? 'K' : s.grade || "-") + ' &middot; ' + esc(s.eligibility || "-") + ' &middot; ' + school + '</div></div><div class="topbtns"><button class="btn" id="btnSkillLesson">Skill Lesson</button><button class="btn" id="btnProgress">Progress report</button><button class="btn primary" id="btnAddGoal">+ Add goal</button></div></div>' + draftChip + '<div class="section"><h2>Goals &amp; Probes</h2>' + goalsHtml + '</div><div class="section"><h2>Weekly Compliance</h2>' + complianceHtml + '</div></div></div>';
+  app.innerHTML = '<div class="shell">' + sidebar("caseload") + '<div class="main"><div class="back" id="backBtn">&larr; Back to caseload</div><div class="toprow"><div><h1>' + esc(s.first_name) + ' ' + esc(s.last_name) + '</h1><div class="sub">Gr ' + esc(s.grade === 0 ? 'K' : s.grade || "-") + ' &middot; ' + esc(s.eligibility || "-") + ' &middot; ' + school + '</div></div><div class="topbtns"><button class="btn" id="btnSkillLesson">Skill Lesson</button><button class="btn" id="btnRunDiagnostic">Run Diagnostic</button><button class="btn" id="btnProgress">Progress report</button><button class="btn primary" id="btnAddGoal">+ Add goal</button></div></div>' + draftChip + '<div class="section"><h2>Goals &amp; Probes</h2>' + goalsHtml + '</div><div class="section"><h2>Diagnostic Assessments</h2><div id="diagTimelineSlot"><div class="mini">Loading diagnostic history...</div></div></div><div class="section"><h2>Weekly Compliance</h2>' + complianceHtml + '</div></div></div>';
   wireSidebar();
   document.getElementById("backBtn").onclick = function () { location.hash = "#/"; };
   document.getElementById("btnAddGoal").onclick = function () { openGoalModal(); };
   document.getElementById("btnProgress").onclick = function () { printProgressReport(); };
   document.getElementById("btnAddMandate").onclick = function () { openMandateModal(); };
   const bsl = document.getElementById("btnSkillLesson"); if (bsl) bsl.onclick = function () { if (typeof openSkillLessonForStudent === "function") { openSkillLessonForStudent(s.id); } };
+  const brd = document.getElementById("btnRunDiagnostic"); if (brd) brd.onclick = function () { if (typeof openDiagnosticSetup === "function") { openDiagnosticSetup(s.id); } };
   const crb = document.getElementById("chipResumeDraft"); if (crb) crb.onclick = function () { if (typeof resumeProbeDraft === "function") { resumeProbeDraft(s.id); } };
   const cdb = document.getElementById("chipDiscardDraft"); if (cdb) cdb.onclick = function () { if (typeof discardProbeDraft === "function") { discardProbeDraft(s.id); } };
   for (const b of document.querySelectorAll("[data-probe]")) { b.onclick = function () { location.hash = "#/probe/" + b.dataset.probe; }; }
@@ -135,4 +136,5 @@ function renderProfile() {
   for (const b of document.querySelectorAll("[data-addsched]")) { b.onclick = function () { openScheduleModal(b.dataset.addsched, null); }; }
   for (const b of document.querySelectorAll("[data-edsched]")) { b.onclick = function () { const sc = curSchedules.find(function (x) { return x.id === b.dataset.edsched; }); if (sc) openScheduleModal(sc.mandate_id, sc); }; }
   for (const b of document.querySelectorAll("[data-delsched]")) { b.onclick = function () { deleteSchedule(b.dataset.delsched); }; }
+  if (typeof loadDiagnosticTimeline === "function") { loadDiagnosticTimeline(s.id); }
 }
