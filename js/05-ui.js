@@ -1,5 +1,6 @@
 // js/05-ui.js
-// Sidebar, caseload dashboard, student profile, and the new Reports/CSV engine.
+// Sidebar, caseload dashboard, student profile, and the Reports/CSV/print engine.
+// v2026-12-18d: report picker modal layout fixed (inline styles beat global form CSS).
 
 var NL = String.fromCharCode(10);
 
@@ -141,25 +142,28 @@ function renderProfile() {
   if (typeof loadDiagnosticTimeline === "function") { loadDiagnosticTimeline(s.id); }
 }
 
-// ── THE NEW REPORTS ENGINE ──────────────────────────────────────────────────
+// ── THE REPORTS ENGINE ──────────────────────────────────────────────────────
 
 function openReportsModal() {
+  var rowStyle = "display:flex;align-items:center;gap:10px;margin:0 0 12px 0;text-transform:none;font-size:14px;font-weight:600;color:#1c4d40;letter-spacing:normal;line-height:1.3;cursor:pointer";
+  var boxStyle = "display:inline-block;width:18px;height:18px;margin:0;flex:0 0 18px;cursor:pointer";
   openModal(
     '<h3>Generate Report for ' + esc(curStudent.first_name) + ' ' + esc(curStudent.last_name) + '</h3>' +
-    '<div class="field" style="line-height:2">' +
-      '<label><input type="checkbox" id="rep-all" checked> All sections</label><br>' +
-      '<label style="margin-left:20px"><input type="checkbox" class="rep-sub" id="rep-prog" checked> Progress (Goals & Probes)</label><br>' +
-      '<label style="margin-left:20px"><input type="checkbox" class="rep-sub" id="rep-diag" checked> Diagnostic Assessments</label><br>' +
-      '<label style="margin-left:20px"><input type="checkbox" class="rep-sub" id="rep-comp" checked> Compliance (Service Minutes)</label>' +
+    '<div style="margin:16px 0 6px 0">' +
+      '<label style="' + rowStyle + '"><input type="checkbox" id="rep-all" checked style="' + boxStyle + '"><span>All sections</span></label>' +
+      '<label style="' + rowStyle + 'margin-left:26px"><input type="checkbox" class="rep-sub" id="rep-prog" checked style="' + boxStyle + '"><span>Progress (Goals &amp; Probes)</span></label>' +
+      '<label style="' + rowStyle + 'margin-left:26px"><input type="checkbox" class="rep-sub" id="rep-diag" checked style="' + boxStyle + '"><span>Diagnostic Assessments</span></label>' +
+      '<label style="' + rowStyle + 'margin-left:26px"><input type="checkbox" class="rep-sub" id="rep-comp" checked style="' + boxStyle + '"><span>Compliance (Service Minutes)</span></label>' +
     '</div>' +
-    '<div class="field"><label>Compliance Timeframe:</label>' +
-      '<select id="rep-timeframe" class="form-control" style="max-width:200px">' +
+    '<div style="margin:12px 0 18px 0">' +
+      '<label style="display:block;text-transform:none;font-size:13px;font-weight:600;color:#6b7280;margin:0 0 6px 0;letter-spacing:normal">Compliance timeframe:</label>' +
+      '<select id="rep-timeframe" style="display:block;width:100%;max-width:240px;padding:10px 12px;font-size:14px;border:2px solid #ddd;border-radius:6px;background:white;color:#333;box-sizing:border-box">' +
         '<option value="year">This School Year</option>' +
         '<option value="10w">Last 10 Weeks</option>' +
         '<option value="30">Last 30 Days</option>' +
       '</select>' +
     '</div>' +
-    '<div class="actions">' +
+    '<div class="actions" style="margin-top:8px">' +
       '<button class="btn" id="rep-csv">Download Raw Data (CSV)</button>' +
       '<button class="btn" id="rep-cancel">Cancel</button>' +
       '<button class="btn primary" id="rep-print">Print Report</button>' +
