@@ -1,10 +1,6 @@
 // js/21-adaptive-diagnostic.js
 // Cloud port of the offline ReadPilot adaptive engine for CBMPilot.
-// Entry: openDiagnosticSetup(studentId) — wired from the student profile button.
-// Results save to diagnostic_results; listening audio streams from the
-// private diagnostic-audio bucket via authenticated download + blob URL.
-// v2026-12-18a: audio fetch rebuilt (download + blob instead of signed URLs).
-// v2026-12-18b: portal-code minting ("Create code for student device").
+// v2026-12-18c: Added profile timeline sparklines for 2+ data points.
 
 var diagState = {
   studentId: null, subject: "", levelIndex: 0, qIndex: 0, score: 0, selected: null,
@@ -554,7 +550,7 @@ function diagDownloadReport(ge) {
   a.click();
 }
 
-// ── Profile timeline ────────────────────────────────────────────────────────
+// ── Profile timeline (with sparklines) ──────────────────────────────────────
 async function loadDiagnosticTimeline(studentId) {
   var slot = document.getElementById("diagTimelineSlot");
   if (!slot) return;
@@ -578,7 +574,24 @@ async function loadDiagnosticTimeline(studentId) {
   });
   var html = "";
   Object.keys(bySubject).forEach(function (key) {
-    html += '<div style="margin-bottom:14px"><div style="font-weight:700;color:#1c4d40;font-size:14px;margin-bottom:6px">' + diagSubjectLabel(key) + "</div>";
+    html += '<div style="margin-bottom:14px"><div style="font-weight:700;color:#1c4d40;font-size:14px;margin-bottom:6px;display:flex;align-items:center;gap:10px">' + diagSubjectLabel(key);
+    
+    // Sparkline for 2+ data points
+    if (bySubject[key].length >= 2) {
+      var vals = bySubject[key].map(function(r) { return Number(r.final_ge) || 0; });
+      var min = Math.min.apply(null, vals); var max = Math.max.apply(null, vals);
+      var span = (max - min) || 1;
+      var w = 80, h = 30, pad = 4;
+      var pts = [];
+      for (var i = 0; i < vals.length; i++) {
+        var x = pad + (i * (w - pad * 2)) / (vals.length - 1);
+        var y = h - pad - ((vals[i] - min) / span) * (h - pad * 2);
+        pts.push(x.toFixed(1) + "," + y.toFixed(1));
+      }
+      html += '<svg width="' + w + '" height="' + h + '" style="vertical-align:middle;"><polyline points="' + pts.join(" ") + '" fill="none" stroke="#1c7a5a" stroke-width="2"></polyline></svg>';
+    }
+    
+    html += "</div>";
     bySubject[key].forEach(function (row) {
       var d = row.finished_at ? new Date(row.finished_at).toLocaleDateString() : "";
       html += '<div style="display:flex;gap:10px;align-items:center;font-size:13px;padding:5px 0;border-bottom:1px dashed #e5e9ef">' +
