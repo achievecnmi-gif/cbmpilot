@@ -1,31 +1,24 @@
 // js/04-auth-route.js
 // Sign-in / sign-up landing, password + magic-link auth, boot sequence,
 // hash router, and first-run onboarding wizard.
+// v2026-12-18f: recovery flow fixed (clean redirectTo + type=recovery detection).
 // NOTE: boot() is NOT called here. It runs in js/12-init.js.
 
 var authMode = 'signin';
 var wizGradeSet = {};
 var wizLogoRemove = false;
+var authRecoveryPending = false;
 
 function authGradeChipsHtml(gradeSet) {
   var gradeList = ["K","1","2","3","4","5","6","7","8","9","10","11","12"];
   var html = "";
   for (var g = 0; g < gradeList.length; g++) {
-    var gv = gradeList[gv === 0 ? "K" : gradeList[g]];
     var on = gradeSet[gradeList[g]] ? true : false;
     html += '<button class="btn sm" data-agrade="' + gradeList[g] + '" style="margin:0 6px 8px 0;' + (on ? 'background:#1c7a5a;color:#fff;border-color:#1c7a5a' : '') + '">' + gradeList[g] + '</button>';
   }
   return html;
 }
-function authReadGradeSet() {
-  wizGradeSet = {};
-  var btns = document.querySelectorAll('[data-agrade]');
-  for (var b = 0; b < btns.length; b++) {
-    var gv = btns[b].getAttribute('data-agrade');
-    var on = btns[b].style.background === 'rgb(28, 122, 90)';
-    if (on) wizGradeSet[gv] = true;
-  }
-}
+
 async function authUploadLogo(fileInput, existingUrl) {
   if (!fileInput.files || !fileInput.files[0]) return existingUrl;
   var f = fileInput.files[0];
@@ -34,6 +27,11 @@ async function authUploadLogo(fileInput, existingUrl) {
   var up = await sb.storage.from('branding').upload(path, f, { upsert: true, contentType: f.type });
   if (up.error) { alert("Logo upload failed: " + up.error.message); return existingUrl; }
   return sb.storage.from('branding').getPublicUrl(path).data.publicUrl;
+}
+
+function authMsg(t, color) {
+  var el = document.getElementById('auth_msg');
+  if (el) { el.textContent = t || ''; el.style.color = color || '#c0392b'; }
 }
 
 function renderLanding() {
@@ -65,11 +63,6 @@ function renderLanding() {
   wireLanding();
 }
 
-function authMsg(t, color) {
-  var el = document.getElementById('auth_msg');
-  if (el) { el.textContent = t || ''; el.style.color = color || '#c0392b'; }
-}
-
 function wireLanding() {
   var bss = document.getElementById('btn_to_signup');
   var bsi = document.getElementById('btn_to_signin');
@@ -85,8 +78,6 @@ function wireLanding() {
   if (magic) magic.onclick = function (e) { e.preventDefault(); doMagicLink(); };
   var pwd = document.getElementById('f_password');
   if (pwd) pwd.addEventListener('keydown', function (e) { if (e.key === 'Enter') (authMode === 'signin' ? doPasswordSignIn() : doSignUp()); });
-  var email = document.getElementById('f_email');
-  if (email && authMode === 'signin') email.addEventListener('keydown', function (e) { if (e.key === 'Enter' && document.getElementById('f_password').value) doPasswordSignIn(); });
 }
 
 async function doPasswordSignIn() {
@@ -109,19 +100,18 @@ async function doSignUp() {
   var r = await sb.auth.signUp({
     email: email,
     password: pw,
-    options: { emailRedirectTo: "https://www.cbmpilot.org" }
+    options: { emailRedirectTo: "https://www.cbmpilot.org/" }
   });
   if (r.error) { authMsg(r.error.message); return; }
-  authMsg("Account created! Check your inbox for a confirmation link.", "#1c7a5a");
   authMode = 'signin';
-  setTimeout(function () { renderLanding(); authMsg("Check your inbox for a confirmation link, then sign in.", "#1c7a5a"); }, 50);
+  setTimeout(function () { renderLanding(); authMsg("Account created! Check your inbox for a confirmation link, then sign in.", "#1c7a5a"); }, 50);
 }
 
 async function doForgotPassword() {
   var email = (document.getElementById('f_email').value || '').trim();
   if (!email) { authMsg("Type your email first, then click Forgot password."); return; }
   authMsg("Sending reset link...", "#1c7a5a");
-  var r = await sb.auth.resetPasswordForEmail(email, { redirectTo: "https://www.cbmpilot.org/#/reset-password" });
+  var r = await sb.auth.resetPasswordForEmail(email, { redirectTo: "https://www.cbmpilot.org/" });
   if (r.error) { authMsg(r.error.message); return; }
   authMsg("Reset link sent. Check your inbox.", "#1c7a5a");
 }
@@ -130,7 +120,7 @@ async function doMagicLink() {
   var email = (document.getElementById('f_email').value || '').trim();
   if (!email) { authMsg("Type your email first, then click the link."); return; }
   authMsg("Sending sign-in link...", "#1c7a5a");
-  var r = await sb.auth.signInWithOtp({ email: email, options: { shouldCreateUser: false, emailRedirectTo: "https://www.cbmpilot.org" } });
+  var r = await sb.auth.signInWithOtp({ email: email, options: { shouldCreateUser: false, emailRedirectTo: "https://www.cbmpilot.org/" } });
   if (r.error) { authMsg(r.error.message); return; }
   authMsg("Check your inbox — click the link to sign in.", "#1c7a5a");
 }
@@ -139,6 +129,7 @@ function signOut() { sb.auth.signOut(); }
 
 async function boot() {
   try {
+    if (location.hash.indexOf("type=recovery") > -1) authRecoveryPending = true;
     var res = await sb.auth.getSession();
     session = res.data.session;
     if (location.hash.indexOf("#access_token=") === 0 || location.hash.indexOf("#error=") === 0) { history.replaceState(null, "", location.pathname); }
@@ -150,6 +141,7 @@ async function boot() {
       renderLanding();
     }
     sb.auth.onAuthStateChange(function (event, s) {
+      if (event === 'PASSWORD_RECOVERY') authRecoveryPending = true;
       session = s;
       if (s) { bootstrapProfile().then(function () { route(); }); } else { authMode = 'signin'; renderLanding(); }
     });
@@ -159,8 +151,8 @@ async function boot() {
 }
 
 function route() {
+  if (session && (authRecoveryPending || location.hash.indexOf("#/reset-password") === 0)) { showResetPasswordForm(); return; }
   if (session && profile && profile.onboarded === false) { showOnboardWizard(); return; }
-  if (location.hash === "#/reset-password") { showResetPasswordForm(); return; }
   if (session && typeof quotePendingToday === 'function' && quotePendingToday()) { showQuoteGate(); return; }
   var h = location.hash || "#/";
   if (h.indexOf("#/probe/") === 0) {
@@ -199,8 +191,10 @@ function showResetPasswordForm() {
     authMsg("Updating...", "#1c7a5a");
     var r = await sb.auth.updateUser({ password: pw });
     if (r.error) { authMsg(r.error.message); return; }
-    authMsg("Password updated! Redirecting...", "#1c7a5a");
-    setTimeout(function () { location.hash = "#/"; }, 1200);
+    authRecoveryPending = false;
+    history.replaceState(null, "", location.pathname);
+    authMsg("Password updated! Loading CBMPilot...", "#1c7a5a");
+    setTimeout(function () { location.hash = "#/"; }, 900);
   };
 }
 
