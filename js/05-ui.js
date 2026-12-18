@@ -1,8 +1,12 @@
 // js/05-ui.js
-// Sidebar, caseload dashboard, student profile, and the Reports/CSV/print engine.
-// v2026-12-18d: report picker modal layout fixed (inline styles beat global form CSS).
+// Sidebar, caseload, profile, Reports engine, Settings/branding.
+// v2026-12-18e: menu surgery (Probes removed, Compliance wired, Reports chooser,
+// logo home button) + Settings modal with K-12 picker and logo upload.
 
 var NL = String.fromCharCode(10);
+var pendingReportsFor = null;
+var settingsGradeSet = {};
+var settingsLogoRemove = false;
 
 function sparkSVG(results) {
   if (!results || results.length < 2) return "";
@@ -22,16 +26,32 @@ function sparkSVG(results) {
 function sidebar(active) {
   const whoName = esc((profile && profile.full_name) || (session && session.user.email) || "");
   const whoAv = initials((profile && profile.full_name) || "", "");
-  return '<div class="sidebar"><div class="logo" style="margin:6px 4px 16px"><span class="sq">C</span><span class="name">CBMPilot</span></div><div class="nav-item' + (active === "caseload" ? " active" : "") + '" id="navCaseload"><span>&#128101;</span><div>Caseload<div class="sub">' + students.length + ' students</div></div></div><div class="nav-item"><span>&#128202;</span><div>Probes<div class="sub">Fluency / Math</div></div></div><div class="nav-item' + (active === "passage-bank" ? " active" : "") + '" id="navPassageBank"><span>&#128214;</span><div>Passage Bank<div class="sub">Reading texts</div></div></div><div class="nav-item' + (active === "skill-builder" ? " active" : "") + '" id="navSkillBuilder"><span>&#127891;</span><div>Skill Builder Lesson<div class="sub">Comprehension lessons</div></div></div><div class="nav-item' + (active === "schedule" ? " active" : "") + '" id="navSchedule"><span>&#128197;</span><div>Schedule<div class="sub">Pull-out calendar</div></div></div><div class="nav-item"><span>&#128203;</span><div>Compliance<div class="sub">Minutes log</div></div></div><div class="nav-item" id="navReports"><span>&#128196;</span><div>Reports<div class="sub">Print / parents</div></div></div><div class="nav-add" id="navAdd">+ New student</div><div class="side-foot"><div class="storage">CLOUD SYNC<div class="bar"><span></span></div>Live via Supabase &middot; any device</div><div class="who"><span class="av">' + whoAv + '</span><div>' + whoName + '</div></div><div class="signout" id="signout">Sign out</div></div></div>';
+  const logoImg = (profile && profile.logo_url)
+    ? '<img src="' + esc(profile.logo_url) + '" style="width:26px;height:26px;border-radius:6px;object-fit:contain;background:#fff">'
+    : '<span class="sq">C</span>';
+  return '<div class="sidebar">' +
+    '<div class="logo" id="navLogo" style="margin:6px 4px 16px;cursor:pointer" title="Back to caseload">' + logoImg + '<span class="name">CBMPilot</span></div>' +
+    '<div class="nav-item' + (active === "caseload" ? " active" : "") + '" id="navCaseload"><span>&#128101;</span><div>Caseload<div class="sub">' + students.length + ' students</div></div></div>' +
+    '<div class="nav-item' + (active === "passage-bank" ? " active" : "") + '" id="navPassageBank"><span>&#128214;</span><div>Passage Bank<div class="sub">Reading texts</div></div></div>' +
+    '<div class="nav-item' + (active === "skill-builder" ? " active" : "") + '" id="navSkillBuilder"><span>&#127891;</span><div>Skill Builder Lesson<div class="sub">Comprehension lessons</div></div></div>' +
+    '<div class="nav-item' + (active === "schedule" ? " active" : "") + '" id="navSchedule"><span>&#128197;</span><div>Schedule<div class="sub">Pull-out calendar</div></div></div>' +
+    '<div class="nav-item" id="navCompliance"><span>&#128203;</span><div>Compliance<div class="sub">Minutes log</div></div></div>' +
+    '<div class="nav-item" id="navReports"><span>&#128196;</span><div>Reports<div class="sub">Print / parents</div></div></div>' +
+    '<div class="nav-item" id="navSettings"><span>&#9881;</span><div>Settings<div class="sub">School & branding</div></div></div>' +
+    '<div class="nav-add" id="navAdd">+ New student</div>' +
+    '<div class="side-foot"><div class="storage">CLOUD SYNC<div class="bar"><span></span></div>Live via Supabase &middot; any device</div><div class="who"><span class="av">' + whoAv + '</span><div>' + whoName + '</div></div><div class="signout" id="signout">Sign out</div></div></div>';
 }
 
 function wireSidebar() {
   const nc = document.getElementById("navCaseload"); if (nc) nc.onclick = function () { location.hash = "#/"; };
+  const nl = document.getElementById("navLogo"); if (nl) nl.onclick = function () { location.hash = "#/"; };
   const ns = document.getElementById("navSchedule"); if (ns) ns.onclick = function () { location.hash = "#/schedule"; };
   const npb = document.getElementById("navPassageBank"); if (npb) npb.onclick = function () { location.hash = "#/passage-bank"; };
   const nsb = document.getElementById("navSkillBuilder"); if (nsb) nsb.onclick = function () { if (typeof openSkillBuilderPicker === "function") { openSkillBuilderPicker(null); } };
+  const ncomp = document.getElementById("navCompliance"); if (ncomp) ncomp.onclick = function () { openComplianceModal('caseload', null); };
+  const nr = document.getElementById("navReports"); if (nr) nr.onclick = function () { openReportsChooser(); };
+  const nset = document.getElementById("navSettings"); if (nset) nset.onclick = function () { openSettingsModal(); };
   const na = document.getElementById("navAdd"); if (na) na.onclick = openStudentModal;
-  const nr = document.getElementById("navReports"); if (nr) nr.onclick = function () { openComplianceModal('caseload', null); };
   const so = document.getElementById("signout"); if (so) so.onclick = signOut;
 }
 
@@ -39,7 +59,7 @@ function renderCaseload() {
   const onCaseload = students.length;
   const activeGoals = Object.keys(goalMap).length;
   const needsMandate = students.filter(function (s) { return !mandateMap[s.id]; }).length;
-  const school = (profile && profile.school) ? esc(profile.school) : "Hopwood Middle School";
+  const school = (profile && profile.school) ? esc(profile.school) : "Your School";
   const hasSample = students.some(function (s) { return s.is_sample; });
   let sampleBanner = "";
   if (hasSample) sampleBanner = '<div class="hint" style="display:flex;justify-content:space-between;align-items:center;gap:10px">Sample data loaded - great for demos and practice.<button class="btn sm" id="btnRemoveSample">Remove sample data</button></div>';
@@ -66,7 +86,7 @@ function renderCaseload() {
 
 function renderProfile() {
   const s = curStudent;
-  const school = (profile && profile.school) ? esc(profile.school) : "Hopwood Middle School";
+  const school = (profile && profile.school) ? esc(profile.school) : "Your School";
   const wr = weekRange();
   let goalsHtml = "";
   if (curGoals.length === 0) { goalsHtml = '<div class="mini">No goals yet. Add a goal like "Reading Fluency - 80 WCPM by May 2027".</div>'; }
@@ -121,7 +141,7 @@ function renderProfile() {
   wireSidebar();
   document.getElementById("backBtn").onclick = function () { location.hash = "#/"; };
   document.getElementById("btnAddGoal").onclick = function () { openGoalModal(); };
-  document.getElementById("btnReports").onclick = openReportsModal;
+  document.getElementById("btnReports").onclick = function () { openReportsModal(); };
   document.getElementById("btnAddMandate").onclick = function () { openMandateModal(); };
   const bsl = document.getElementById("btnSkillLesson"); if (bsl) bsl.onclick = function () { if (typeof openSkillLessonForStudent === "function") { openSkillLessonForStudent(s.id); } };
   const brd = document.getElementById("btnRunDiagnostic"); if (brd) brd.onclick = function () { if (typeof openDiagnosticSetup === "function") { openDiagnosticSetup(s.id); } };
@@ -140,6 +160,97 @@ function renderProfile() {
   for (const b of document.querySelectorAll("[data-edsched]")) { b.onclick = function () { const sc = curSchedules.find(function (x) { return x.id === b.dataset.edsched; }); if (sc) openScheduleModal(sc.mandate_id, sc); }; }
   for (const b of document.querySelectorAll("[data-delsched]")) { b.onclick = function () { deleteSchedule(b.dataset.delsched); }; }
   if (typeof loadDiagnosticTimeline === "function") { loadDiagnosticTimeline(s.id); }
+  if (pendingReportsFor === s.id) { pendingReportsFor = null; openReportsModal(); }
+}
+
+// ── Reports chooser (sidebar entry point) ───────────────────────────────────
+function openReportsChooser() {
+  if (location.hash.indexOf("#/student/") === 0 && typeof curStudent !== "undefined" && curStudent) { openReportsModal(); return; }
+  var rowsHtml = "";
+  for (var i = 0; i < students.length; i++) {
+    rowsHtml += '<button class="btn" style="width:100%;text-align:left;margin-bottom:8px" data-repstu="' + students[i].id + '">' + esc(students[i].first_name) + ' ' + esc(students[i].last_name) + ' &middot; Gr ' + esc(students[i].grade === 0 ? 'K' : students[i].grade || "-") + '</button>';
+  }
+  if (!students.length) rowsHtml = '<div class="mini">No students on caseload yet.</div>';
+  openModal('<h3>Reports</h3><div class="ctx">Choose a student to generate a report for.</div><div style="max-height:300px;overflow:auto;margin-top:12px">' + rowsHtml + '</div><div class="actions"><button class="btn" id="rc_cancel">Cancel</button></div>');
+  document.getElementById('rc_cancel').onclick = closeModal;
+  var btns = document.querySelectorAll('[data-repstu]');
+  for (var b = 0; b < btns.length; b++) {
+    btns[b].onclick = function () {
+      var id = this.getAttribute('data-repstu');
+      closeModal();
+      if (location.hash === '#/student/' + id) { openReportsModal(); }
+      else { pendingReportsFor = id; location.hash = '#/student/' + id; }
+    };
+  }
+}
+
+// ── Settings / branding ─────────────────────────────────────────────────────
+function openSettingsModal() {
+  settingsGradeSet = {};
+  settingsLogoRemove = false;
+  var current = (profile && profile.grades_taught) ? String(profile.grades_taught).split(',') : [];
+  for (var i = 0; i < current.length; i++) settingsGradeSet[String(current[i]).trim()] = true;
+  var gradeList = ["K","1","2","3","4","5","6","7","8","9","10","11","12"];
+  var chips = "";
+  for (var g = 0; g < gradeList.length; g++) {
+    var gv = gradeList[g];
+    var on = settingsGradeSet[gv] ? true : false;
+    chips += '<button class="btn sm" data-grade="' + gv + '" style="margin:0 6px 8px 0;' + (on ? 'background:#1c7a5a;color:#fff;border-color:#1c7a5a' : '') + '">' + gv + '</button>';
+  }
+  var logoPrev = (profile && profile.logo_url) ? '<img id="set_logo_prev" src="' + esc(profile.logo_url) + '" style="height:44px;object-fit:contain;background:#fff;border:1px solid #ddd;border-radius:6px;padding:4px;margin-bottom:8px">' : '<div id="set_logo_prev" class="mini" style="margin-bottom:8px">No logo uploaded yet.</div>';
+  openModal(
+    '<h3>Settings</h3>' +
+    '<div class="field"><label>Teacher name</label><input id="set_name" class="form-control" value="' + esc((profile && profile.full_name) || "") + '"></div>' +
+    '<div class="field"><label>School name</label><input id="set_school" class="form-control" value="' + esc((profile && profile.school) || "") + '"></div>' +
+    '<div class="field"><label>Grades taught (tap all that apply)</label><div style="margin-top:6px">' + chips + '</div></div>' +
+    '<div class="field"><label>School logo</label>' + logoPrev + '<input type="file" id="set_logo" accept="image/png, image/jpeg, image/svg+xml" style="font-size:13px">' +
+    '<div style="margin-top:6px"><button class="btn sm" id="set_logo_remove">Remove current logo</button></div></div>' +
+    '<div class="actions"><button class="btn" id="set_cancel">Cancel</button><button class="btn primary" id="set_save">Save settings</button></div>'
+  );
+  document.getElementById('set_cancel').onclick = closeModal;
+  document.getElementById('set_logo_remove').onclick = function () {
+    settingsLogoRemove = true;
+    var prev = document.getElementById('set_logo_prev');
+    if (prev) { prev.outerHTML = '<div id="set_logo_prev" class="mini" style="margin-bottom:8px">Logo will be removed on save.</div>'; }
+  };
+  var gbtns = document.querySelectorAll('[data-grade]');
+  for (var b = 0; b < gbtns.length; b++) {
+    gbtns[b].onclick = function () {
+      var gv = this.getAttribute('data-grade');
+      if (settingsGradeSet[gv]) { delete settingsGradeSet[gv]; this.style.background = ""; this.style.color = ""; this.style.borderColor = ""; }
+      else { settingsGradeSet[gv] = true; this.style.background = "#1c7a5a"; this.style.color = "#fff"; this.style.borderColor = "#1c7a5a"; }
+    };
+  }
+  document.getElementById('set_save').onclick = function () { saveSettings(); };
+}
+
+async function saveSettings() {
+  var name = document.getElementById('set_name').value.trim();
+  var school = document.getElementById('set_school').value.trim();
+  var gradesArr = Object.keys(settingsGradeSet);
+  var logoUrl = (profile && profile.logo_url) ? profile.logo_url : '';
+  if (settingsLogoRemove) logoUrl = '';
+  var fileInput = document.getElementById('set_logo');
+  if (fileInput.files && fileInput.files[0]) {
+    var f = fileInput.files[0];
+    var ext = f.name.split('.').pop() || 'png';
+    var path = 'logo-' + session.user.id + '.' + ext;
+    var up = await sb.storage.from('branding').upload(path, f, { upsert: true, contentType: f.type });
+    if (up.error) { alert("Logo upload failed: " + up.error.message); return; }
+    logoUrl = sb.storage.from('branding').getPublicUrl(path).data.publicUrl;
+  }
+  var upd = await sb.from('profiles').update({
+    full_name: name,
+    school: school,
+    grades_taught: gradesArr.join(', '),
+    logo_url: logoUrl
+  }).eq('id', session.user.id);
+  if (upd.error) { alert("Could not save settings: " + upd.error.message); return; }
+  var pr = await sb.from('profiles').select('*').eq('id', session.user.id).single();
+  if (pr.data) profile = pr.data;
+  closeModal();
+  if (location.hash.indexOf('#/student/') === 0 && typeof curStudent !== "undefined" && curStudent) renderProfile();
+  else renderCaseload();
 }
 
 // ── THE REPORTS ENGINE ──────────────────────────────────────────────────────
@@ -237,8 +348,12 @@ async function generateAndPrintReport() {
   html += '.sig { margin-top: 60px; border-top: 1px solid #333; width: 250px; padding-top: 5px; font-size: 14px; }' + NL;
   html += '</style></head><body>' + NL;
 
+  if (profile && profile.logo_url) {
+    html += '<img src="' + esc(profile.logo_url) + '" style="height:46px;object-fit:contain;margin-bottom:6px"><br>' + NL;
+  }
   html += '<h1>Student Progress & Assessment Report</h1>' + NL;
   html += '<p><strong>Student:</strong> ' + esc(curStudent.first_name) + ' ' + esc(curStudent.last_name) + '<br>' + NL;
+  if (profile && profile.school) { html += '<strong>School:</strong> ' + esc(profile.school) + '<br>' + NL; }
   html += '<strong>Grade:</strong> ' + (curStudent.grade || '-') + ' | <strong>Eligibility:</strong> ' + esc(curStudent.eligibility || '-') + '<br>' + NL;
   html += '<strong>Date Printed:</strong> ' + new Date().toLocaleDateString() + '</p>' + NL;
 
