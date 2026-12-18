@@ -1,13 +1,12 @@
 // js/19-skill-lessons.js
 // Skill Builder Lesson: context clues, main idea, sequencing.
-// Entry points:
-//   openSkillBuilderPicker(null)         — sidebar (student picker first)
-//   openSkillLessonForStudent(studentId) — student page button
-// v2026-12-17b: surfaces DB errors in modal; findStudent falls back to curStudent.
+// v2026-12-18j: passage clicks via event delegation + debug alerts/logs.
 
 var _skillPassages = [];
 var _skillUsageSet = new Set();
 var _skillLoadError = "";
+var NL = String.fromCharCode(10);
+var NL_REGEX = new RegExp(NL + "+");
 
 // ── DB ──────────────────────────────────────────────────────────────────────
 
@@ -211,13 +210,24 @@ function renderSkillStage(studentId, skill, grade) {
     renderSkillStage(studentId, skill, v ? Number(v) : null);
   };
 
-  document.querySelectorAll(".sk-passage-row:not(.sk-used)").forEach(function (el) {
-    el.onclick = function () {
-      const pid = el.getAttribute("data-pid");
-      const passage = _skillPassages.find(function (p) { return p.id === pid; });
-      if (passage) renderSkillLesson(studentId, passage);
+  // Event delegation: one listener on the modal catches every passage row,
+  // no matter when or how the rows were drawn. Silence is no longer possible.
+  var box = document.getElementById("modalBox");
+  if (box) {
+    box.onclick = function (e) {
+      var t = e.target;
+      var row = t.closest ? t.closest(".sk-passage-row") : null;
+      if (!row || row.classList.contains("sk-used")) return;
+      var pid = row.getAttribute("data-pid");
+      var passage = null;
+      for (var i = 0; i < _skillPassages.length; i++) {
+        if (_skillPassages[i].id === pid) { passage = _skillPassages[i]; break; }
+      }
+      if (!passage) { alert("Debug: could not find passage id " + pid); return; }
+      console.log("SK open lesson:", pid, passage.title);
+      renderSkillLesson(studentId, passage);
     };
-  });
+  }
 }
 
 function findStudent(sid) {
@@ -239,18 +249,33 @@ function passagesFor(studentId, skill, grade) {
   });
 }
 
-// ── Stage 3: lesson screen ──────────────────────────────────────────────────
+// ── Stage 3: lesson screen (with the "I Do" and "We Do"!) ──────────────────
 
 function renderSkillLesson(studentId, p) {
   const st = findStudent(studentId);
   if (!st) { closeModal(); return; }
+  console.log("SK render lesson:", p.title, "script:", !!p.teacher_script, "example:", !!p.example_passage);
 
-  const bodyPara = p.body.split(/\n+/).map(function (line) {
+  const bodyPara = p.body.split(NL_REGEX).map(function (line) {
     const t = line.trim();
     return t ? '<p>' + esc(t) + '</p>' : '';
   }).join("");
 
   const keyHtml = buildTeacherKey(p);
+
+  let introHtml = '';
+  if (p.teacher_script) {
+    introHtml += '<div class="sk-ido-box">';
+    introHtml += '<div class="sk-ido-title">&#128161; I Do: Teacher Script</div>';
+    introHtml += '<div class="sk-ido-text">' + esc(p.teacher_script) + '</div>';
+    introHtml += '</div>';
+  }
+  if (p.example_passage) {
+    introHtml += '<div class="sk-wedo-box">';
+    introHtml += '<div class="sk-wedo-title">&#129309; We Do: Let us look at an example</div>';
+    introHtml += '<div class="sk-wedo-text">' + esc(p.example_passage) + '</div>';
+    introHtml += '</div>';
+  }
 
   openModal(
     '<div class="cp-wizard-root sk-lesson-root">' +
@@ -260,11 +285,13 @@ function renderSkillLesson(studentId, p) {
         '<div class="ctx">For ' + esc(st.first_name) + ' ' + esc(st.last_name) + ' · ' + p.word_count + ' words · ' + p.sentence_count + ' sentences</div></div>' +
       '</div>' +
       '<div class="cp-scroll">' +
+        introHtml +
+        '<h4 style="margin:18px 0 10px;color:#1c4d40;font-size:16px">&#9997; You Do: Read the passage</h4>' +
         '<div class="sk-lesson-passage">' + bodyPara + '</div>' +
         '<div class="sk-key-toggle" style="margin-top:16px">' +
           '<label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-weight:600">' +
             '<input type="checkbox" id="sk_showkey">' +
-            '<span>Show Teacher Key</span>' +
+            '<span>Show Teacher Key / Answers</span>' +
           '</label>' +
           '<div class="sub" style="font-size:12px;color:#6b7280;margin-left:26px">Answers stay hidden in the print handout.</div>' +
         '</div>' +
@@ -364,10 +391,20 @@ function openCompleteModal(studentId, p) {
 function printSkillLesson(student, p) {
   const el = document.getElementById("reportPrint");
   if (!el) { alert("Print area not available."); return; }
-  const bodyPara = p.body.split(/\n+/).map(function (line) {
+  
+  const bodyPara = p.body.split(NL_REGEX).map(function (line) {
     const t = line.trim();
     return t ? '<p>' + esc(t) + '</p>' : '';
   }).join("");
+
+  let printIntro = '';
+  if (p.teacher_script) {
+    printIntro += '<div class="sk-print-ido"><strong>I Do (Teacher Instruction):</strong> ' + esc(p.teacher_script) + '</div>';
+  }
+  if (p.example_passage) {
+    printIntro += '<div class="sk-print-wedo"><strong>We Do (Example):</strong> ' + esc(p.example_passage) + '</div>';
+  }
+
   el.innerHTML =
     '<div class="sk-print-wrap">' +
       '<div class="sk-print-head">' +
@@ -378,6 +415,8 @@ function printSkillLesson(student, p) {
       '<h1>' + esc(p.title) + '</h1>' +
       '<div class="sk-print-meta">' + esc(p.skill) + ' · Grade ' + esc(p.grade_band) +
       ' · GE ' + Number(p.fk_score).toFixed(1) + ' · ' + p.word_count + ' words</div>' +
+      printIntro +
+      '<h2 style="font-size:16px;margin-top:20px;border-bottom:1px solid #ccc;padding-bottom:4px">You Do: Read the passage</h2>' +
       '<div class="sk-print-body">' + bodyPara + '</div>' +
       '<div class="sk-print-foot">Date: ____________ &nbsp;&nbsp; Teacher: ____________________________</div>' +
     '</div>';
@@ -410,6 +449,12 @@ function injectSkillCSS() {
     ".sk-lesson-root{max-width:780px}",
     ".sk-lesson-header{border-bottom:1px solid #e5e9ef;padding-bottom:12px;margin-bottom:10px}",
     ".sk-lesson-eyebrow{font-size:11px;font-weight:700;letter-spacing:.8px;color:#1c7a5a;text-transform:uppercase}",
+    ".sk-ido-box{background:#eef5fb;border:1px solid #cfe0f2;border-left:5px solid #2f6fb0;border-radius:8px;padding:16px;margin-bottom:14px}",
+    ".sk-ido-title{font-weight:800;color:#2f6fb0;font-size:14px;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px}",
+    ".sk-ido-text{color:#1f3a52;font-size:15px;line-height:1.6}",
+    ".sk-wedo-box{background:#fbf0d8;border:1px solid #f0dca8;border-left:5px solid #e0861e;border-radius:8px;padding:16px;margin-bottom:20px}",
+    ".sk-wedo-title{font-weight:800;color:#b07a1e;font-size:14px;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px}",
+    ".sk-wedo-text{color:#4a3208;font-size:15px;line-height:1.6;font-style:italic}",
     ".sk-lesson-passage{background:#fafbfc;border:1px solid #e5e9ef;border-radius:10px;padding:22px 26px;font-size:16px;line-height:1.75;color:#1f2937}",
     ".sk-lesson-passage p{margin:0 0 14px}",
     ".sk-lesson-passage p:last-child{margin-bottom:0}",
@@ -437,6 +482,8 @@ function injectSkillCSS() {
     ".sk-print-student{font-size:12px;color:#333;text-align:right}",
     ".sk-print-wrap h1{font-size:22px;margin:4px 0 2px;color:#000}",
     ".sk-print-meta{font-size:11px;color:#555;margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid #ccc}",
+    ".sk-print-ido{background:#f0f7f4;border:1px solid #999;padding:12px;margin-bottom:12px;font-size:13px;line-height:1.5}",
+    ".sk-print-wedo{background:#fdf1dc;border:1px solid #999;padding:12px;margin-bottom:18px;font-size:13px;line-height:1.5;font-style:italic}",
     ".sk-print-body{font-size:13px;line-height:1.65}",
     ".sk-print-body p{margin:0 0 10px}",
     ".sk-print-foot{margin-top:28px;font-size:12px;color:#333;border-top:1px solid #ccc;padding-top:10px}",
