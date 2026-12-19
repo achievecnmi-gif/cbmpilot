@@ -1,6 +1,7 @@
 // js/19-skill-lessons.js
 // Skill Builder Lesson: context clues, main idea, sequencing.
-// v2026-12-18k: two print modes — clean student copy, full teacher copy.
+// v2026-12-18l: syntax fix on the Main Idea key line (missing closing brace).
+// Two print modes: clean student copy, full teacher copy.
 
 var _skillPassages = [];
 var _skillUsageSet = new Set();
@@ -210,7 +211,8 @@ function renderSkillStage(studentId, skill, grade) {
     renderSkillStage(studentId, skill, v ? Number(v) : null);
   };
 
-  // Event delegation: one listener on the modal catches every passage row.
+  // Event delegation: one listener on the modal catches every passage row,
+  // no matter when or how the rows were drawn. Silence is no longer possible.
   var box = document.getElementById("modalBox");
   if (box) {
     box.onclick = function (e) {
@@ -271,8 +273,8 @@ function renderSkillLesson(studentId, p) {
   }
   if (p.example_passage) {
     introHtml += '<div class="sk-wedo-box">';
-    introHtml += '<div class="sk-wedo-title">&#129309; We Do: Let us look at an example</div>';
-    introHtml += '<div class="sk-wedo-text">' + esc(p.example_passage) + '</div>';
+    introHtml += '<div class="sk-wedo-title">&#129309; We Do: Let us look at an example</div>' +
+    '<div class="sk-wedo-text">' + esc(p.example_passage) + '</div>';
     introHtml += '</div>';
   }
 
@@ -341,7 +343,7 @@ function buildTeacherKey(p) {
   if (p.skill === "Main Idea") {
     const details = (p.teacher_notes || "").replace(/^Supporting details:\s*/i, "").split(";").map(function (s) { return s.trim(); }).filter(Boolean);
     const detHtml = details.length
-      ? '<ul class="sk-key-details">' + details.map(function (d) { return '<li>' + esc(d) + '</li>').join("") + '</ul>'
+      ? '<ul class="sk-key-details">' + details.map(function (d) { return '<li>' + esc(d) + '</li>'; }).join("") + '</ul>'
       : '';
     return '<div class="sk-key-head">Main idea (' + esc(p.main_idea_type || "implied") + ')</div>' +
       '<div class="sk-key-main">' + esc(p.main_idea || "—") + '</div>' + detHtml;
@@ -349,7 +351,7 @@ function buildTeacherKey(p) {
   if (p.skill === "Sequencing") {
     const steps = (p.sequence_steps || "").split(/\d+\.\s+/).map(function (s) { return s.trim(); }).filter(Boolean);
     const stepsHtml = steps.length
-      ? '<ol class="sk-key-steps">' + steps.map(function (s) { return '<li>' + esc(s) + '</li>').join("") + '</ol>'
+      ? '<ol class="sk-key-steps">' + steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join("") + '</ol>'
       : '<div class="hint">No step key stored.</div>';
     const note = (p.teacher_notes || "") ? '<div class="sub" style="margin-top:6px;font-size:12px;color:#6b7280">' + esc(p.teacher_notes) + '</div>' : '';
     return '<div class="sk-key-head">Step key</div>' + stepsHtml + note;
