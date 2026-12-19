@@ -1,10 +1,10 @@
 // js/21-adaptive-diagnostic.js
 // Cloud port of the offline ReadPilot adaptive engine for CBMPilot.
-// v2026-12-18c: Added profile timeline sparklines for 2+ data points.
+// v2026-12-19c: Added Form A / Form B selector and engine routing.
 
 var diagState = {
   studentId: null, subject: "", levelIndex: 0, qIndex: 0, score: 0, selected: null,
-  histNamed: [], histNeutral: [], passedLower: false, pin: 0, period: "",
+  histNamed: [], histNeutral: [], passedLower: false, pin: 0, period: "", form: "A",
   startLevelName: "", audioPlayer: null, playsUsed: 0, qReplays: 0,
   audioPhase: false, tStart: null, tEnd: null, chunks: [], audioFiles: null, saved: false
 };
@@ -75,6 +75,11 @@ function diagSubjectLabel(key) {
   return key;
 }
 
+// ── Form selector helper ────────────────────────────────────────────────────
+function diagDB() {
+  return (diagState.form === "B" && typeof DB_DIAG_FORM_B !== "undefined") ? DB_DIAG_FORM_B : DB_DIAG;
+}
+
 // ── Setup modal ─────────────────────────────────────────────────────────────
 async function openDiagnosticSetup(studentId) {
   var st = diagFindStudent(studentId);
@@ -89,24 +94,37 @@ async function openDiagnosticSetup(studentId) {
   var perOpts = ["Baseline", "Middle", "End"].map(function (p) {
     return '<option value="' + p + '"' + (p === defPeriod ? " selected" : "") + ">" + p + "</option>";
   }).join("");
+  var formOpts = ['<option value="A" selected>Form A</option>', '<option value="B">Form B</option>'].join("");
+  
   openModal(
     '<div class="cp-wizard-root">' +
       "<h3>Run Diagnostic Assessment</h3>" +
       '<div class="ctx">For ' + esc(st.first_name) + " " + esc(st.last_name) + " &middot; results save to the cloud automatically</div>" +
       '<div class="field"><label>Assessment type</label><select id="dg_subject">' + subjOpts + "</select></div>" +
+      '<div class="field"><label>Form</label><select id="dg_form">' + formOpts + "</select>" +
+      '<div class="mini" style="margin-top:6px;color:#6b7280">Use Form B for retesting to avoid memory effects.</div></div>' +
       '<div class="field"><label>Starting grade level</label><select id="dg_level"></select><div class="mini" id="dg_level_note" style="margin-top:6px;color:#8a6d1e"></div></div>' +
       '<div class="field"><label>Testing period</label><select id="dg_period">' + perOpts + "</select>" +
       '<div class="mini" style="margin-top:6px;color:#6b7280">Defaults by month (Aug-Oct Baseline, Nov-Feb Middle, Mar-Jun End). Override anytime.</div></div>' +
       '<div class="actions"><button class="btn" id="dg_cancel">Cancel</button><button class="btn" id="dg_mint">Create code for student device</button><button class="btn primary" id="dg_setup">Setup Test (Get PIN)</button></div>' +
     "</div>"
   );
+  
   document.getElementById("dg_cancel").onclick = closeModal;
   var subjSel = document.getElementById("dg_subject");
   var lvlSel = document.getElementById("dg_level");
   var noteEl = document.getElementById("dg_level_note");
+  var formSel = document.getElementById("dg_form");
+  
+  formSel.onchange = function () {
+    diagState.form = formSel.value;
+    populateLevels();
+  };
+
   function populateLevels() {
+    diagState.form = formSel.value;
     var key = subjSel.value;
-    var levels = DB_DIAG[key] || [];
+    var levels = diagDB()[key] || [];
     noteEl.textContent = "";
     lvlSel.innerHTML = "";
     if (key === "listening_vocab") {
@@ -136,8 +154,9 @@ async function openDiagnosticSetup(studentId) {
   populateLevels();
 
   function readSetup() {
+    diagState.form = formSel.value;
     var key = subjSel.value;
-    var levels = DB_DIAG[key] || [];
+    var levels = diagDB()[key] || [];
     if (key === "listening_vocab" || !levels.length) { alert("Coming Soon! Please select a different assessment type."); return null; }
     var lid = lvlSel.value;
     if (!lid) { alert("No starting level available for this selection yet."); return null; }
@@ -154,6 +173,7 @@ async function openDiagnosticSetup(studentId) {
     diagState.levelIndex = setup.idx;
     diagState.startLevelName = setup.level.name;
     diagState.period = setup.period;
+    diagState.form = formSel.value;
     diagState.pin = Math.floor(100 + Math.random() * 900);
     diagPinScreen(st);
   };
@@ -161,9 +181,10 @@ async function openDiagnosticSetup(studentId) {
   document.getElementById("dg_mint").onclick = async function () {
     var setup = readSetup();
     if (!setup) return;
+    diagState.form = formSel.value;
     var audioUrls = {};
     if (setup.key === "listening_comp") {
-      var llevels = DB_DIAG["listening_comp"];
+      var llevels = diagDB()["listening_comp"];
       for (var i = 0; i < llevels.length; i++) {
         var base = diagAudioBase(llevels[i]);
         try {
@@ -240,7 +261,7 @@ function diagBegin() {
   diagLoadLevel();
 }
 
-function diagLevels() { return DB_DIAG[diagState.subject]; }
+function diagLevels() { return diagDB()[diagState.subject]; }
 function diagLevel() { return diagLevels()[diagState.levelIndex]; }
 
 function diagLoadLevel() {
@@ -512,7 +533,7 @@ async function diagSaveResult(ge) {
     var r = await sb.from("diagnostic_results").insert({
       student_id: diagState.studentId,
       subject: diagState.subject,
-      form: "A",
+      form: diagState.form,
       start_level: diagState.startLevelName,
       final_ge: ge,
       session_history: diagState.histNamed,
@@ -533,7 +554,7 @@ function diagDownloadReport(ge) {
   var name = st ? (st.first_name + " " + st.last_name) : "Student";
   var t = "CBMPILOT DIAGNOSTIC REPORT" + NL +
     "Student: " + name + NL +
-    "Assessment: " + diagSubjectLabel(diagState.subject) + " (Form A)" + NL +
+    "Assessment: " + diagSubjectLabel(diagState.subject) + " (Form " + diagState.form + ")" + NL +
     "Testing period: " + diagState.period + NL +
     "Date: " + new Date(diagState.tStart).toLocaleDateString() + NL +
     "Start time: " + diagFmtTime(diagState.tStart) + NL +
@@ -545,7 +566,7 @@ function diagDownloadReport(ge) {
   diagState.histNamed.forEach(function (i) { t += "- " + i + NL; });
   var blob = new Blob([t], { type: "text/plain" });
   var a = document.createElement("a");
-  a.download = name.replace(/\s+/g, "_") + "_Diagnostic_" + diagState.subject + ".txt";
+  a.download = name.replace(/\s+/g, "_") + "_Diagnostic_" + diagState.subject + "_Form" + diagState.form + ".txt";
   a.href = window.URL.createObjectURL(blob);
   a.click();
 }
